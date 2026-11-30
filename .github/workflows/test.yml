@@ -18,6 +18,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev pkg-config
+
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -39,4 +43,4 @@ jobs:
         if: matrix.os == 'windows-latest'
         run: |
           cargo build --release --locked --bin Renamer
-          ls -lh target/release/Renamer.exe
+          Write-Host ("Renamer.exe size: {0:N2} MB" -f ((Get-Item "target/release/Renamer.exe").Length / 1MB))
