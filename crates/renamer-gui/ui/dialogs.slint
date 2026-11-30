@@ -1,0 +1,474 @@
+import { ListView, LineEdit } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { PreviewRowData, ErrorRowData, PresetItemData } from "types.slint";
+import { ActionButton } from "widgets.slint";
+
+component ModalBackdrop inherits Rectangle {
+    background: #000000A6;
+    width: 100%;
+    height: 100%;
+    TouchArea {}
+}
+
+export component PreviewModal inherits ModalBackdrop {
+    in property <[PreviewRowData]> rows;
+    in property <int> total-count;
+    in property <int> changed-count;
+    callback cancel();
+    callback confirm();
+
+    Rectangle {
+        width: Math.min(parent.width - 48px, 720px);
+        height: Math.min(parent.height - 48px, 480px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.bg-deep;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: 8px;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+
+            Text {
+                text: "重新命名預覽（共 " + root.total-count + " 個檔案，其中 " + root.changed-count + " 個將變更）";
+                color: Theme.text-primary;
+                font-size: 15px;
+                font-weight: 600;
+            }
+
+            // Table Header
+            Rectangle {
+                height: 30px;
+                background: Theme.bg-alt;
+                border-width: 1px;
+                border-color: Theme.border;
+                border-top-left-radius: 4px;
+                border-top-right-radius: 4px;
+
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 10px;
+                    Text { width: 38px; text: "#"; color: Theme.text-secondary; font-size: 12px; font-weight: 600; vertical-alignment: center; horizontal-alignment: center; }
+                    Text { horizontal-stretch: 1; text: "原始檔名（目錄）"; color: Theme.text-secondary; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+                    Text { width: 20px; text: "➔"; color: Theme.text-dim; font-size: 12px; vertical-alignment: center; horizontal-alignment: center; }
+                    Text { horizontal-stretch: 1; text: "新檔名"; color: Theme.text-secondary; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+                }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+                background: Theme.bg-card;
+                border-width: 1px;
+                border-color: Theme.border;
+                border-bottom-left-radius: 4px;
+                border-bottom-right-radius: 4px;
+
+                ListView {
+                    for row in root.rows : Rectangle {
+                        height: 38px;
+                        width: 100%;
+                        background: Math.mod(row.index, 2) == 0 ? Theme.bg-card : #282828;
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 10px;
+
+                            Text {
+                                width: 38px;
+                                text: row.index + 1;
+                                color: Theme.text-dim;
+                                font-size: 12px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                Text { text: row.orig-name; color: Theme.text-secondary; font-size: 12px; overflow: elide; }
+                                Text { text: row.parent-dir; color: Theme.text-dim; font-size: 10px; overflow: elide; }
+                            }
+
+                            Text {
+                                width: 20px;
+                                text: "➔";
+                                color: Theme.text-dim;
+                                font-size: 12px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: row.new-name;
+                                color: row.is-changed ? Theme.mint : Theme.text-dim;
+                                font-size: 12px;
+                                font-weight: row.is-changed ? 600 : 400;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: 10px;
+                ActionButton { text: "取消"; clicked => { root.cancel(); } }
+                ActionButton { text: "確認執行"; primary: true; clicked => { root.confirm(); } }
+            }
+        }
+    }
+}
+
+export component ConflictModal inherits ModalBackdrop {
+    in property <string> target-name;
+    in property <string> target-path;
+    callback decide(int /* 0=overwrite, 1=overwrite_all, 2=skip, 3=skip_all, 4=cancel */);
+
+    Rectangle {
+        width: Math.min(parent.width - 48px, 540px);
+        height: 225px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.bg-deep;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: 8px;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+
+            Text {
+                text: "⚠ 目標檔案已存在";
+                color: Theme.warning;
+                font-size: 16px;
+                font-weight: 600;
+            }
+            Text {
+                text: "目標「" + root.target-name + "」已存在於磁碟中。\n覆蓋時系統會先將舊檔安全移至資源回收桶。";
+                color: Theme.text-primary;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+            Text {
+                text: "路徑：" + root.target-path;
+                color: Theme.text-dim;
+                font-size: 11px;
+                overflow: elide;
+            }
+
+            Rectangle { vertical-stretch: 1; background: transparent; }
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                ActionButton { text: "覆蓋此檔"; danger: true; clicked => { root.decide(0); } }
+                ActionButton { text: "全部覆蓋"; danger: true; clicked => { root.decide(1); } }
+                ActionButton { text: "略過此檔"; clicked => { root.decide(2); } }
+                ActionButton { text: "全部略過"; clicked => { root.decide(3); } }
+                ActionButton { text: "取消作業"; clicked => { root.decide(4); } }
+            }
+        }
+    }
+}
+
+export component ResultModal inherits ModalBackdrop {
+    in property <string> title-text;
+    in property <string> summary-text;
+    in property <bool> has-errors;
+    in property <[ErrorRowData]> error-rows;
+    in property <string> warnings-text;
+    callback close();
+
+    Rectangle {
+        width: Math.min(parent.width - 48px, 560px);
+        height: root.has-errors || root.warnings-text != "" ? Math.min(parent.height - 48px, 400px) : 175px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.bg-deep;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: 8px;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+
+            Text {
+                text: root.title-text;
+                color: root.has-errors ? Theme.danger : Theme.mint;
+                font-size: 16px;
+                font-weight: 600;
+            }
+
+            Text {
+                text: root.summary-text;
+                color: Theme.text-primary;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+
+            if root.warnings-text != "" : Rectangle {
+                background: #3B321C;
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: #6E5929;
+                HorizontalLayout {
+                    padding: 8px;
+                    Text {
+                        text: root.warnings-text;
+                        color: Theme.warning;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            if root.has-errors : Rectangle {
+                vertical-stretch: 1;
+                background: Theme.bg-card;
+                border-width: 1px;
+                border-color: Theme.border;
+                border-radius: 4px;
+
+                ListView {
+                    for err in root.error-rows : Rectangle {
+                        height: 44px;
+                        width: 100%;
+                        VerticalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            alignment: center;
+                            Text { text: err.file-name; color: Theme.danger; font-size: 12px; font-weight: 600; overflow: elide; }
+                            Text { text: err.reason; color: Theme.text-secondary; font-size: 11px; overflow: elide; }
+                        }
+                    }
+                }
+            }
+
+            if !root.has-errors : Rectangle { vertical-stretch: 1; background: transparent; }
+
+            HorizontalLayout {
+                alignment: end;
+                ActionButton { text: "確定"; primary: true; clicked => { root.close(); } }
+            }
+        }
+    }
+}
+
+export component ConfirmModal inherits ModalBackdrop {
+    in property <string> title-text;
+    in property <string> message-text;
+    in property <string> confirm-label: "確定";
+    in property <bool> danger-action: false;
+    callback cancel();
+    callback confirm();
+
+    Rectangle {
+        width: Math.min(parent.width - 48px, 440px);
+        height: 175px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.bg-deep;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: 8px;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+
+            Text {
+                text: root.title-text;
+                color: Theme.text-primary;
+                font-size: 16px;
+                font-weight: 600;
+            }
+            Text {
+                text: root.message-text;
+                color: Theme.text-secondary;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+
+            Rectangle { vertical-stretch: 1; background: transparent; }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: 10px;
+                ActionButton { text: "取消"; clicked => { root.cancel(); } }
+                ActionButton {
+                    text: root.confirm-label;
+                    primary: !root.danger-action;
+                    danger: root.danger-action;
+                    clicked => { root.confirm(); }
+                }
+            }
+        }
+    }
+}
+
+export component CustomNameModal inherits ModalBackdrop {
+    in property <string> orig-name;
+    in-out property <string> draft-name;
+    callback cancel();
+    callback save(string);
+    callback clear-custom();
+
+    Rectangle {
+        width: Math.min(parent.width - 48px, 480px);
+        height: 200px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.bg-deep;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: 8px;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+
+            Text {
+                text: "自訂此列目標檔名";
+                color: Theme.text-primary;
+                font-size: 15px;
+                font-weight: 600;
+            }
+            Text {
+                text: "原始檔名：" + root.orig-name;
+                color: Theme.text-secondary;
+                font-size: 12px;
+                overflow: elide;
+            }
+            LineEdit {
+                text <=> root.draft-name;
+                placeholder-text: "輸入完整目標檔名（含副檔名）";
+                accepted(val) => { root.save(val); }
+            }
+
+            Rectangle { vertical-stretch: 1; background: transparent; }
+
+            HorizontalLayout {
+                spacing: 8px;
+                ActionButton { text: "恢復自動計算"; clicked => { root.clear-custom(); } }
+                Rectangle { horizontal-stretch: 1; background: transparent; }
+                ActionButton { text: "取消"; clicked => { root.cancel(); } }
+                ActionButton { text: "套用"; primary: true; clicked => { root.save(root.draft-name); } }
+            }
+        }
+    }
+}
+
+export component PresetModal inherits ModalBackdrop {
+    in property <[PresetItemData]> presets;
+    in-out property <string> new-preset-name;
+    callback close();
+    callback save-preset(string);
+    callback apply-preset(string);
+    callback delete-preset(string);
+
+    Rectangle {
+        width: Math.min(parent.width - 48px, 500px);
+        height: Math.min(parent.height - 48px, 380px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Theme.bg-deep;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: 8px;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+
+            Text {
+                text: "規則預設集管理 (Presets)";
+                color: Theme.text-primary;
+                font-size: 15px;
+                font-weight: 600;
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                LineEdit {
+                    horizontal-stretch: 1;
+                    text <=> root.new-preset-name;
+                    placeholder-text: "輸入預設集名稱（例如：相片加日期前綴）";
+                    accepted(val) => {
+                        if (val != "") {
+                            root.save-preset(val);
+                        }
+                    }
+                }
+                ActionButton {
+                    text: "儲存目前規則";
+                    primary: true;
+                    enabled: root.new-preset-name != "";
+                    clicked => { root.save-preset(root.new-preset-name); }
+                }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+                background: Theme.bg-card;
+                border-width: 1px;
+                border-color: Theme.border;
+                border-radius: 4px;
+
+                if root.presets.length == 0 : Text {
+                    text: "尚未儲存任何預設集";
+                    color: Theme.text-dim;
+                    font-size: 13px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                if root.presets.length > 0 : ListView {
+                    for p in root.presets : Rectangle {
+                        height: 40px;
+                        width: 100%;
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 10px;
+                            spacing: 8px;
+                            Text {
+                                horizontal-stretch: 1;
+                                text: p.name;
+                                color: Theme.text-primary;
+                                font-size: 13px;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            ActionButton {
+                                text: "套用";
+                                btn-height: 26px;
+                                horizontal-padding: 10px;
+                                clicked => { root.apply-preset(p.name); }
+                            }
+                            ActionButton {
+                                text: "刪除";
+                                danger: true;
+                                btn-height: 26px;
+                                horizontal-padding: 10px;
+                                clicked => { root.delete-preset(p.name); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                ActionButton { text: "關閉"; clicked => { root.close(); } }
+            }
+        }
+    }
+}

@@ -1,0 +1,15 @@
+[package]
+name = "renamer-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Core batch file renaming engine: composable rules, validation, directory scanning, and atomic two-phase transactions."
+
+[dependencies]
+regex = "1.13"
+serde = { version = "1.0", features = ["derive"] }
+trash = "5.4"
+walkdir = "2.5"
+
+[dev-dependencies]
+tempfile = "3.27"
