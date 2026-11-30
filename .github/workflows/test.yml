@@ -2,36 +2,41 @@ name: CI
 
 on:
   push:
-    branches: [ "master", "main" ]
+    branches: ["master", "main"]
   pull_request:
-    branches: [ "master", "main" ]
+    branches: ["master", "main"]
 
 jobs:
-  test:
-    runs-on: windows-latest
+  check:
+    name: Lint & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        os: [windows-latest, ubuntu-latest]
 
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ matrix.python-version }}
-        cache: 'pip'
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
 
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -r requirements.txt
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
 
-    - name: Run pytest
-      run: |
-        pytest -v
+      - name: Check formatting
+        run: cargo fmt --check
 
-    - name: Build Executable Smoke Test
-      if: matrix.python-version == '3.12'
-      run: |
-        pyinstaller --clean Renamer.spec
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Run Tests
+        run: cargo test --workspace --locked
+
+      - name: Build Windows Release Smoke Test
+        if: matrix.os == 'windows-latest'
+        run: |
+          cargo build --release --locked --bin Renamer
+          ls -lh target/release/Renamer.exe

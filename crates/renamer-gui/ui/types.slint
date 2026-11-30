@@ -1,0 +1,40 @@
+export struct FileRowData {
+    id: int,
+    orig-name: string,
+    new-name: string,
+    parent-dir: string,
+    full-path: string,
+    enabled: bool,
+    selected: bool,
+    is-changed: bool,
+    is-conflict: bool,
+    is-invalid: bool,
+    error-hint: string,
+    skip-prefix: bool,
+    skip-strip: bool,
+    skip-numbering: bool,
+    has-custom-name: bool,
+}
+
+export struct PreviewRowData {
+    index: int,
+    orig-name: string,
+    new-name: string,
+    parent-dir: string,
+    is-changed: bool,
+}
+
+export struct ErrorRowData {
+    file-name: string,
+    reason: string,
+}
+
+export struct PresetItemData {
+    name: string,
+}
+
+export global DragHelper {
+    pure callback row-to-transfer(int) -> data-transfer;
+    pure callback can-drop-row(data-transfer) -> bool;
+    pure callback transfer-to-row(data-transfer) -> int;
+}

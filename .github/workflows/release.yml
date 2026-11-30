@@ -11,32 +11,31 @@ jobs:
     permissions:
       contents: write
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.12'
-        cache: 'pip'
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
 
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -r requirements.txt
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
 
-    - name: Run Tests
-      run: |
-        pytest -v
+      - name: Run Tests
+        run: cargo test --workspace --locked
 
-    - name: Build Executable
-      run: |
-        pyinstaller --clean Renamer.spec
+      - name: Build Windows Single-File Executable
+        run: cargo build --release --locked --bin Renamer
 
-    - name: Publish GitHub Release
-      uses: softprops/action-gh-release@v2
-      with:
-        files: dist/Renamer.exe
-        name: Renamer ${{ github.ref_name }}
-        draft: false
-        prerelease: false
-        generate_release_notes: true
+      - name: Report Binary Size
+        shell: pwsh
+        run: |
+          $size = (Get-Item "target/release/Renamer.exe").Length / 1MB
+          Write-Host ("Built Renamer.exe: {0:N2} MB" -f $size)
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: target/release/Renamer.exe
+          name: Renamer ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true

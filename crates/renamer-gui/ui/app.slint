@@ -1,0 +1,962 @@
+import {
+    ListView, LineEdit, SpinBox, ComboBox, Palette,
+} from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import {
+    FileRowData, PreviewRowData, ErrorRowData, PresetItemData, DragHelper,
+} from "types.slint";
+import {
+    ActionButton, DarkCheckBox, ModeTabButton, FileListRow,
+} from "widgets.slint";
+import {
+    PreviewModal, ConflictModal, ResultModal, ConfirmModal,
+    CustomNameModal, PresetModal,
+} from "dialogs.slint";
+
+export { DragHelper }
+
+export component RenamerWindow inherits Window {
+    title: "Renamer — 批次重新命名工具";
+    preferred-width: 920px;
+    preferred-height: 700px;
+    min-width: 720px;
+    min-height: 540px;
+    background: Theme.bg-deep;
+    default-font-family: Theme.font-family;
+
+    init => {
+        Palette.color-scheme = ColorScheme.dark;
+    }
+
+    // ── List & Status Properties ────────────────────────────
+    in property <[FileRowData]> file-rows;
+    in property <string> count-badge-text: "0 個檔案";
+    in property <string> status-text: "尚未加入任何檔案 — 可點擊上方按鈕或從檔案總管拖曳檔案／資料夾";
+    in property <string> rule-error-text: "";
+    in property <bool> can-undo: false;
+    in property <bool> has-selection: false;
+    in property <bool> is-busy: false;
+    in property <bool> is-scanning: false;
+    in property <float> progress-value: 0.0;
+    in property <string> progress-text: "";
+    in property <bool> external-drag-hover: false;
+
+    // ── Mode & Scan Options ─────────────────────────────────
+    in-out property <int> active-mode: 0; // 0 = Classic, 1 = Pipeline
+    in-out property <bool> recursive-scan: true;
+    in-out property <string> extensions-filter: "";
+
+    // ── Classic Mode Controls ───────────────────────────────
+    in-out property <int> classic-strip: 0;
+    in-out property <bool> classic-strip-all: false;
+    in-out property <string> classic-prefix: "";
+    in-out property <int> classic-start: 1;
+    in-out property <bool> classic-auto-pad: true;
+
+    // ── Pipeline Mode Controls ──────────────────────────────
+    in-out property <bool> pipe-find-enabled: false;
+    in-out property <string> pipe-find-text: "";
+    in-out property <string> pipe-replace-text: "";
+    in-out property <bool> pipe-use-regex: false;
+    in-out property <bool> pipe-case-sensitive: true;
+
+    in-out property <bool> pipe-strip-enabled: false;
+    in-out property <int> pipe-strip-prefix: 0;
+    in-out property <int> pipe-strip-suffix: 0;
+    in-out property <bool> pipe-strip-all: false;
+
+    in-out property <bool> pipe-num-enabled: true;
+    in-out property <int> pipe-num-start: 1;
+    in-out property <int> pipe-num-step: 1;
+    in-out property <bool> pipe-num-auto-pad: true;
+    in-out property <bool> pipe-num-at-suffix: false;
+
+    in-out property <bool> pipe-affix-enabled: false;
+    in-out property <string> pipe-prefix: "";
+    in-out property <string> pipe-suffix: "";
+
+    in-out property <int> pipe-case-mode: 0;
+    in-out property <int> pipe-ext-mode: 0;
+    in-out property <string> pipe-ext-replace: "";
+
+    // ── Modal States ────────────────────────────────────────
+    in-out property <bool> sort-menu-open: false;
+
+    in-out property <bool> preview-modal-open: false;
+    in property <[PreviewRowData]> preview-modal-rows;
+    in property <int> preview-modal-total: 0;
+    in property <int> preview-modal-changed: 0;
+
+    in-out property <bool> conflict-modal-open: false;
+    in property <string> conflict-target-name: "";
+    in property <string> conflict-target-path: "";
+
+    in-out property <bool> result-modal-open: false;
+    in property <string> result-title: "";
+    in property <string> result-summary: "";
+    in property <bool> result-has-errors: false;
+    in property <[ErrorRowData]> result-errors;
+    in property <string> result-warnings: "";
+
+    in-out property <bool> confirm-modal-open: false;
+    in property <int> confirm-kind: 0; // 0=clear, 1=undo, 2=busy_close
+    in property <string> confirm-title: "";
+    in property <string> confirm-message: "";
+    in property <string> confirm-btn-label: "確定";
+    in property <bool> confirm-danger: false;
+
+    in-out property <bool> custom-name-modal-open: false;
+    in-out property <int> custom-name-item-id: 0;
+    in-out property <string> custom-name-orig: "";
+    in-out property <string> custom-name-draft: "";
+
+    in-out property <bool> preset-modal-open: false;
+    in property <[PresetItemData]> presets-model;
+    in-out property <string> new-preset-name: "";
+
+    // ── Callbacks to Rust ───────────────────────────────────
+    callback add-files-clicked();
+    callback add-folder-clicked();
+    callback sort-selected(string);
+    callback request-undo();
+    callback request-clear();
+    callback remove-selected();
+    callback select-all();
+    callback cancel-active-task();
+    callback start-rename-clicked();
+    callback preview-confirmed();
+    callback conflict-decided(int);
+    callback confirm-accepted(int);
+
+    callback row-clicked(int /* row_index */, bool /* ctrl */, bool /* shift */);
+    callback row-toggle-enabled(int /* id */);
+    callback row-move-up(int /* row_index */);
+    callback row-move-down(int /* row_index */);
+    callback row-reorder-drop(int /* from_index */, int /* to_index */);
+    callback row-toggle-apply-prefix(int /* id */);
+    callback row-toggle-apply-strip(int /* id */);
+    callback row-toggle-apply-numbering(int /* id */);
+    callback row-custom-name-saved(int /* id */, string /* new_name */);
+    callback row-custom-name-cleared(int /* id */);
+    callback move-selected-up();
+    callback move-selected-down();
+
+    callback rules-changed();
+    callback scan-options-changed();
+    callback save-preset(string);
+    callback apply-preset(string);
+    callback delete-preset(string);
+    callback pump-worker-events();
+
+    pure function any-modal-open() -> bool {
+        root.preview-modal-open || root.conflict-modal-open || root.result-modal-open
+            || root.confirm-modal-open || root.custom-name-modal-open || root.preset-modal-open
+    }
+
+    FocusScope {
+        width: 100%;
+        height: 100%;
+
+        KeyBinding {
+            keys: @keys(Control + Z);
+            activated => {
+                if (!root.is-busy && root.can-undo && !root.any-modal-open()) {
+                    root.request-undo();
+                }
+            }
+        }
+        KeyBinding {
+            keys: @keys(Escape);
+            activated => {
+                if (root.sort-menu-open) { root.sort-menu-open = false; }
+                else if (root.preview-modal-open) { root.preview-modal-open = false; }
+                else if (root.result-modal-open) { root.result-modal-open = false; }
+                else if (root.custom-name-modal-open) { root.custom-name-modal-open = false; }
+                else if (root.preset-modal-open) { root.preset-modal-open = false; }
+                else if (root.confirm-modal-open) { root.confirm-modal-open = false; }
+            }
+        }
+
+        VerticalLayout {
+            spacing: 0px;
+
+            // ── Header Bar ──────────────────────────────────────────
+            Rectangle {
+                background: Theme.bg-card;
+                border-width: 0px;
+
+                VerticalLayout {
+                    padding-left: 22px;
+                    padding-right: 22px;
+                    padding-top: 14px;
+                    padding-bottom: 12px;
+                    spacing: 4px;
+
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Text {
+                            text: "Renamer 重新命名工具";
+                            color: Theme.text-primary;
+                            font-size: 20px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                        }
+                        Rectangle { horizontal-stretch: 1; background: transparent; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            ModeTabButton {
+                                text: "簡易模式";
+                                active: root.active-mode == 0;
+                                clicked => {
+                                    if (!root.is-busy && root.active-mode != 0) {
+                                        root.active-mode = 0;
+                                        root.rules-changed();
+                                    }
+                                }
+                            }
+                            ModeTabButton {
+                                text: "進階管線";
+                                active: root.active-mode == 1;
+                                clicked => {
+                                    if (!root.is-busy && root.active-mode != 1) {
+                                        root.active-mode = 1;
+                                        root.rules-changed();
+                                    }
+                                }
+                            }
+                            ActionButton {
+                                text: "⚙ 預設集";
+                                btn-height: 28px;
+                                horizontal-padding: 12px;
+                                enabled: !root.is-busy;
+                                clicked => { root.preset-modal-open = true; }
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: "支援拖曳檔案／資料夾至視窗、左鍵選取／拖曳排序、右鍵個別規則，覆蓋檔案自動移至資源回收桶";
+                        color: Theme.text-secondary;
+                        font-size: 12px;
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+
+            // ── Main Content ────────────────────────────────────────
+            VerticalLayout {
+                vertical-stretch: 1;
+                padding-left: 22px;
+                padding-right: 22px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 10px;
+
+                // ── Toolbar ─────────────────────────────────────────
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    ActionButton {
+                        text: "＋ 加入檔案";
+                        enabled: !root.is-busy;
+                        clicked => { root.add-files-clicked(); }
+                    }
+                    ActionButton {
+                        text: "📁 加入資料夾";
+                        enabled: !root.is-busy;
+                        clicked => { root.add-folder-clicked(); }
+                    }
+                    sort-btn := ActionButton {
+                        text: "⇅ 排序 ▾";
+                        enabled: !root.is-busy && root.file-rows.length > 1;
+                        clicked => { root.sort-menu-open = !root.sort-menu-open; }
+                    }
+                    ActionButton {
+                        text: "↶ 復原";
+                        enabled: !root.is-busy && root.can-undo;
+                        clicked => { root.request-undo(); }
+                    }
+                    ActionButton {
+                        text: "移除選取";
+                        enabled: !root.is-busy && root.has-selection;
+                        clicked => { root.remove-selected(); }
+                    }
+                    ActionButton {
+                        text: "清空列表";
+                        enabled: !root.is-busy && root.file-rows.length > 0;
+                        clicked => { root.request-clear(); }
+                    }
+
+                    Rectangle { horizontal-stretch: 1; background: transparent; }
+
+                    Text {
+                        text: "篩選:";
+                        color: Theme.text-secondary;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                    }
+                    LineEdit {
+                        width: 110px;
+                        text <=> root.extensions-filter;
+                        placeholder-text: "jpg, png";
+                        enabled: !root.is-busy;
+                        edited => { root.scan-options-changed(); }
+                    }
+                    DarkCheckBox {
+                        text: "遞迴";
+                        checked <=> root.recursive-scan;
+                        enabled: !root.is-busy;
+                        toggled => { root.scan-options-changed(); }
+                    }
+                    Text {
+                        text: root.count-badge-text;
+                        color: Theme.text-secondary;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                    }
+                }
+
+                // ── List Container ──────────────────────────────────
+                VerticalLayout {
+                    vertical-stretch: 1;
+                    spacing: 0px;
+
+                    // List Column Header
+                    Rectangle {
+                        height: 30px;
+                        background: Theme.bg-alt;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        border-top-left-radius: 5px;
+                        border-top-right-radius: 5px;
+
+                        HorizontalLayout {
+                            padding-left: 56px;
+                            padding-right: 14px;
+                            spacing: 8px;
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "原始檔案名稱（所屬目錄）";
+                                color: Theme.text-secondary;
+                                font-size: 12px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: "➔";
+                                color: Theme.text-dim;
+                                font-size: 12px;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "重新命名即時預覽";
+                                color: Theme.text-secondary;
+                                font-size: 12px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: "狀態與順序";
+                                color: Theme.text-dim;
+                                font-size: 12px;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    // List Body + Empty Hint + External Drop Overlay
+                    list-focus := FocusScope {
+                        vertical-stretch: 1;
+
+                        KeyBinding {
+                            keys: @keys(Control + A);
+                            activated => {
+                                if (!root.is-busy && !root.any-modal-open()) {
+                                    root.select-all();
+                                }
+                            }
+                        }
+                        KeyBinding {
+                            keys: @keys(Delete);
+                            activated => {
+                                if (!root.is-busy && root.has-selection && !root.any-modal-open()) {
+                                    root.remove-selected();
+                                }
+                            }
+                        }
+                        KeyBinding {
+                            keys: @keys(Backspace);
+                            activated => {
+                                if (!root.is-busy && root.has-selection && !root.any-modal-open()) {
+                                    root.remove-selected();
+                                }
+                            }
+                        }
+                        KeyBinding {
+                            keys: @keys(Alt + UpArrow);
+                            activated => {
+                                if (!root.is-busy && root.has-selection && !root.any-modal-open()) {
+                                    root.move-selected-up();
+                                }
+                            }
+                        }
+                        KeyBinding {
+                            keys: @keys(Alt + DownArrow);
+                            activated => {
+                                if (!root.is-busy && root.has-selection && !root.any-modal-open()) {
+                                    root.move-selected-down();
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            width: 100%;
+                            height: 100%;
+                            background: Theme.bg-card;
+                            border-width: 1px;
+                            border-color: root.external-drag-hover ? Theme.accent : Theme.border;
+                            border-bottom-left-radius: 5px;
+                            border-bottom-right-radius: 5px;
+
+                            if root.file-rows.length == 0 : VerticalLayout {
+                                alignment: center;
+                                spacing: 6px;
+                                Text {
+                                    text: "將檔案或資料夾拖曳至此處";
+                                    color: Theme.text-secondary;
+                                    font-size: 15px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                }
+                                Text {
+                                    text: "或點擊上方「＋ 加入檔案」／「📁 加入資料夾」開始";
+                                    color: Theme.text-dim;
+                                    font-size: 12px;
+                                    horizontal-alignment: center;
+                                }
+                            }
+
+                            if root.file-rows.length > 0 : ListView {
+                                width: 100%;
+                                height: 100%;
+
+                                for item[idx] in root.file-rows : FileListRow {
+                                    row-index: idx;
+                                    total-count: root.file-rows.length;
+                                    entry: item;
+                                    controls-enabled: !root.is-busy;
+
+                                    row-clicked(ctrl, shift) => {
+                                        list-focus.focus();
+                                        root.row-clicked(idx, ctrl, shift);
+                                    }
+                                    toggle-enabled => {
+                                        list-focus.focus();
+                                        root.row-toggle-enabled(item.id);
+                                    }
+                                    move-up => { root.row-move-up(idx); }
+                                    move-down => { root.row-move-down(idx); }
+                                    reorder-drop(from_i, to_i) => { root.row-reorder-drop(from_i, to_i); }
+                                    toggle-apply-prefix => { root.row-toggle-apply-prefix(item.id); }
+                                    toggle-apply-strip => { root.row-toggle-apply-strip(item.id); }
+                                    toggle-apply-numbering => { root.row-toggle-apply-numbering(item.id); }
+                                    edit-custom-name => {
+                                        root.custom-name-item-id = item.id;
+                                        root.custom-name-orig = item.orig-name;
+                                        root.custom-name-draft = item.new-name;
+                                        root.custom-name-modal-open = true;
+                                    }
+                                    clear-custom-name => { root.row-custom-name-cleared(item.id); }
+                                    remove-selected => { root.remove-selected(); }
+                                }
+                            }
+
+                            if root.external-drag-hover : Rectangle {
+                                width: 100%;
+                                height: 100%;
+                                background: #0078D730;
+                                border-width: 2px;
+                                border-color: Theme.accent-hover;
+                                border-bottom-left-radius: 5px;
+                                border-bottom-right-radius: 5px;
+                                Text {
+                                    text: "放開滑鼠以加入檔案／資料夾";
+                                    color: #FFFFFF;
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── Rule Error Banner ───────────────────────────────
+                if root.rule-error-text != "" : Rectangle {
+                    height: 28px;
+                    background: Theme.danger-bg;
+                    border-radius: 4px;
+                    border-width: 1px;
+                    border-color: #7D363A;
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        Text {
+                            text: "⚠ " + root.rule-error-text;
+                            color: Theme.danger;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                }
+
+                // ── Rules Panel ─────────────────────────────────────
+                Rectangle {
+                    background: Theme.bg-card;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    border-radius: 5px;
+
+                    if root.active-mode == 0 : VerticalLayout {
+                        padding: 12px;
+                        spacing: 10px;
+
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Text { text: "刪除前綴字數"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
+                            SpinBox {
+                                width: 96px;
+                                minimum: 0;
+                                maximum: 999;
+                                value <=> root.classic-strip;
+                                enabled: !root.is-busy && !root.classic-strip-all;
+                                edited => { root.rules-changed(); }
+                            }
+                            DarkCheckBox {
+                                text: "全刪";
+                                checked <=> root.classic-strip-all;
+                                enabled: !root.is-busy;
+                                toggled => { root.rules-changed(); }
+                            }
+                            Rectangle { width: 14px; background: transparent; }
+                            Text { text: "前置詞"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
+                            LineEdit {
+                                width: 180px;
+                                text <=> root.classic-prefix;
+                                placeholder-text: "可留空（保留空格）";
+                                enabled: !root.is-busy;
+                                edited => { root.rules-changed(); }
+                            }
+                            Rectangle { horizontal-stretch: 1; background: transparent; }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Text { text: "起始數字"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
+                            SpinBox {
+                                width: 112px;
+                                minimum: 0;
+                                maximum: 999999;
+                                value <=> root.classic-start;
+                                enabled: !root.is-busy;
+                                edited => { root.rules-changed(); }
+                            }
+                            DarkCheckBox {
+                                text: "自動補零";
+                                checked <=> root.classic-auto-pad;
+                                enabled: !root.is-busy;
+                                toggled => { root.rules-changed(); }
+                            }
+                            Rectangle { horizontal-stretch: 1; background: transparent; }
+                            ActionButton {
+                                text: "開始重新命名";
+                                primary: true;
+                                horizontal-padding: 24px;
+                                enabled: !root.is-busy && root.file-rows.length > 0;
+                                clicked => { root.start-rename-clicked(); }
+                            }
+                        }
+                    }
+
+                    if root.active-mode == 1 : VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+
+                        // Row 1: Strip
+                        HorizontalLayout {
+                            spacing: 8px;
+                            DarkCheckBox {
+                                text: "修剪字數";
+                                width: 92px;
+                                checked <=> root.pipe-strip-enabled;
+                                enabled: !root.is-busy;
+                                toggled => { root.rules-changed(); }
+                            }
+                            Text { text: "前:"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                            SpinBox {
+                                width: 84px;
+                                minimum: 0;
+                                maximum: 999;
+                                value <=> root.pipe-strip-prefix;
+                                enabled: !root.is-busy && root.pipe-strip-enabled && !root.pipe-strip-all;
+                                edited => { root.rules-changed(); }
+                            }
+                            Text { text: "後:"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                            SpinBox {
+                                width: 84px;
+                                minimum: 0;
+                                maximum: 999;
+                                value <=> root.pipe-strip-suffix;
+                                enabled: !root.is-busy && root.pipe-strip-enabled && !root.pipe-strip-all;
+                                edited => { root.rules-changed(); }
+                            }
+                            DarkCheckBox {
+                                text: "全刪原名";
+                                checked <=> root.pipe-strip-all;
+                                enabled: !root.is-busy && root.pipe-strip-enabled;
+                                toggled => { root.rules-changed(); }
+                            }
+                            Rectangle { horizontal-stretch: 1; background: transparent; }
+                        }
+
+                        // Row 2: Find & Replace
+                        HorizontalLayout {
+                            spacing: 8px;
+                            DarkCheckBox {
+                                text: "尋找取代";
+                                width: 92px;
+                                checked <=> root.pipe-find-enabled;
+                                enabled: !root.is-busy;
+                                toggled => { root.rules-changed(); }
+                            }
+                            LineEdit {
+                                horizontal-stretch: 1;
+                                text <=> root.pipe-find-text;
+                                placeholder-text: "搜尋文字或 Regex";
+                                enabled: !root.is-busy && root.pipe-find-enabled;
+                                edited => { root.rules-changed(); }
+                            }
+                            Text { text: "➔"; color: Theme.text-dim; font-size: 12px; vertical-alignment: center; }
+                            LineEdit {
+                                horizontal-stretch: 1;
+                                text <=> root.pipe-replace-text;
+                                placeholder-text: "取代為（支援 $1）";
+                                enabled: !root.is-busy && root.pipe-find-enabled;
+                                edited => { root.rules-changed(); }
+                            }
+                            DarkCheckBox {
+                                text: "Regex";
+                                checked <=> root.pipe-use-regex;
+                                enabled: !root.is-busy && root.pipe-find-enabled;
+                                toggled => { root.rules-changed(); }
+                            }
+                            DarkCheckBox {
+                                text: "區分大小寫";
+                                checked <=> root.pipe-case-sensitive;
+                                enabled: !root.is-busy && root.pipe-find-enabled;
+                                toggled => { root.rules-changed(); }
+                            }
+                        }
+
+                        // Row 3: Numbering
+                        HorizontalLayout {
+                            spacing: 8px;
+                            DarkCheckBox {
+                                text: "流水編號";
+                                width: 92px;
+                                checked <=> root.pipe-num-enabled;
+                                enabled: !root.is-busy;
+                                toggled => { root.rules-changed(); }
+                            }
+                            Text { text: "起始:"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                            SpinBox {
+                                width: 96px;
+                                minimum: 0;
+                                maximum: 999999;
+                                value <=> root.pipe-num-start;
+                                enabled: !root.is-busy && root.pipe-num-enabled;
+                                edited => { root.rules-changed(); }
+                            }
+                            Text { text: "步進:"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                            SpinBox {
+                                width: 82px;
+                                minimum: 1;
+                                maximum: 9999;
+                                value <=> root.pipe-num-step;
+                                enabled: !root.is-busy && root.pipe-num-enabled;
+                                edited => { root.rules-changed(); }
+                            }
+                            DarkCheckBox {
+                                text: "自動補零";
+                                checked <=> root.pipe-num-auto-pad;
+                                enabled: !root.is-busy && root.pipe-num-enabled;
+                                toggled => { root.rules-changed(); }
+                            }
+                            DarkCheckBox {
+                                text: "置於結尾";
+                                checked <=> root.pipe-num-at-suffix;
+                                enabled: !root.is-busy && root.pipe-num-enabled;
+                                toggled => { root.rules-changed(); }
+                            }
+                            Rectangle { horizontal-stretch: 1; background: transparent; }
+                        }
+
+                        // Row 4: Affix + Case + Ext + Run button
+                        HorizontalLayout {
+                            spacing: 8px;
+                            DarkCheckBox {
+                                text: "前後綴詞";
+                                width: 92px;
+                                checked <=> root.pipe-affix-enabled;
+                                enabled: !root.is-busy;
+                                toggled => { root.rules-changed(); }
+                            }
+                            LineEdit {
+                                width: 110px;
+                                text <=> root.pipe-prefix;
+                                placeholder-text: "前置詞";
+                                enabled: !root.is-busy && root.pipe-affix-enabled;
+                                edited => { root.rules-changed(); }
+                            }
+                            LineEdit {
+                                width: 110px;
+                                text <=> root.pipe-suffix;
+                                placeholder-text: "後綴詞";
+                                enabled: !root.is-busy && root.pipe-affix-enabled;
+                                edited => { root.rules-changed(); }
+                            }
+                            Text { text: "大小寫:"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                            ComboBox {
+                                width: 95px;
+                                model: ["保持", "全小寫", "全大寫", "字首大寫"];
+                                current-index <=> root.pipe-case-mode;
+                                enabled: !root.is-busy;
+                                selected => { root.rules-changed(); }
+                            }
+                            Text { text: "副檔名:"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                            ComboBox {
+                                width: 88px;
+                                model: ["保持", "小寫", "大寫", "取代"];
+                                current-index <=> root.pipe-ext-mode;
+                                enabled: !root.is-busy;
+                                selected => { root.rules-changed(); }
+                            }
+                            if root.pipe-ext-mode == 3 : LineEdit {
+                                width: 70px;
+                                text <=> root.pipe-ext-replace;
+                                placeholder-text: "png";
+                                enabled: !root.is-busy;
+                                edited => { root.rules-changed(); }
+                            }
+                            Rectangle { horizontal-stretch: 1; background: transparent; }
+                            ActionButton {
+                                text: "開始重新命名";
+                                primary: true;
+                                horizontal-padding: 18px;
+                                enabled: !root.is-busy && root.file-rows.length > 0;
+                                clicked => { root.start-rename-clicked(); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Progress Bar (visible when busy) ────────────────────
+            if root.is-busy : Rectangle {
+                height: 26px;
+                background: Theme.bg-deep;
+                HorizontalLayout {
+                    padding-left: 22px;
+                    padding-right: 22px;
+                    spacing: 10px;
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        y: (parent.height - self.height) / 2;
+                        height: 16px;
+                        border-radius: 4px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        background: Theme.bg-card;
+
+                        Rectangle {
+                            x: 1px;
+                            y: 1px;
+                            height: parent.height - 2px;
+                            width: root.is-scanning
+                                ? (parent.width - 2px) * 0.35
+                                : Math.max(0px, (parent.width - 2px) * Math.clamp(root.progress-value, 0.0, 1.0));
+                            border-radius: 3px;
+                            background: Theme.accent;
+                        }
+
+                        Text {
+                            text: root.progress-text;
+                            color: #FFFFFF;
+                            font-size: 11px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    ActionButton {
+                        text: "中止";
+                        danger: true;
+                        btn-height: 22px;
+                        horizontal-padding: 10px;
+                        clicked => { root.cancel-active-task(); }
+                    }
+                }
+            }
+
+            // ── Status Bar ──────────────────────────────────────────
+            Rectangle { height: 1px; background: Theme.border; }
+            Rectangle {
+                height: 32px;
+                background: Theme.bg-card;
+                HorizontalLayout {
+                    padding-left: 22px;
+                    padding-right: 22px;
+                    Text {
+                        text: root.status-text;
+                        color: #9C9C9C;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Sort Dropdown Menu Overlay ──────────────────────────
+    if root.sort-menu-open : Rectangle {
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        TouchArea {
+            clicked => { root.sort-menu-open = false; }
+        }
+        Rectangle {
+            x: sort-btn.absolute-position.x;
+            y: sort-btn.absolute-position.y + sort-btn.height + 4px;
+            width: 210px;
+            height: 298px;
+            background: Theme.bg-card;
+            border-width: 1px;
+            border-color: Theme.border;
+            border-radius: 5px;
+
+            VerticalLayout {
+                padding: 4px;
+                spacing: 2px;
+
+                for opt in [
+                    { label: "🔤 檔名正序 (A ➔ Z)", key: "name_asc" },
+                    { label: "🔤 檔名倒序 (Z ➔ A)", key: "name_desc" },
+                    { label: "🕒 修改時間 (舊 ➔ 新)", key: "mtime_asc" },
+                    { label: "🕒 修改時間 (新 ➔ 舊)", key: "mtime_desc" },
+                    { label: "📄 檔案大小 (小 ➔ 大)", key: "size_asc" },
+                    { label: "📄 檔案大小 (大 ➔ 小)", key: "size_desc" },
+                    { label: "🏷️ 副檔名正序 (A ➔ Z)", key: "ext_asc" },
+                    { label: "🏷️ 副檔名倒序 (Z ➔ A)", key: "ext_desc" },
+                    { label: "📁 完整路徑正序", key: "path_asc" },
+                    { label: "📁 完整路徑倒序", key: "path_desc" },
+                ] : Rectangle {
+                    height: 27px;
+                    border-radius: 3px;
+                    background: item-ta.has-hover ? Theme.bg-hover : transparent;
+                    Text {
+                        x: 10px;
+                        text: opt.label;
+                        color: Theme.text-primary;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                    }
+                    item-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.sort-menu-open = false;
+                            root.sort-selected(opt.key);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Modals ──────────────────────────────────────────────
+    if root.preview-modal-open : PreviewModal {
+        rows: root.preview-modal-rows;
+        total-count: root.preview-modal-total;
+        changed-count: root.preview-modal-changed;
+        cancel => { root.preview-modal-open = false; }
+        confirm => {
+            root.preview-modal-open = false;
+            root.preview-confirmed();
+        }
+    }
+
+    if root.conflict-modal-open : ConflictModal {
+        target-name: root.conflict-target-name;
+        target-path: root.conflict-target-path;
+        decide(choice) => {
+            root.conflict-modal-open = false;
+            root.conflict-decided(choice);
+        }
+    }
+
+    if root.result-modal-open : ResultModal {
+        title-text: root.result-title;
+        summary-text: root.result-summary;
+        has-errors: root.result-has-errors;
+        error-rows: root.result-errors;
+        warnings-text: root.result-warnings;
+        close => { root.result-modal-open = false; }
+    }
+
+    if root.confirm-modal-open : ConfirmModal {
+        title-text: root.confirm-title;
+        message-text: root.confirm-message;
+        confirm-label: root.confirm-btn-label;
+        danger-action: root.confirm-danger;
+        cancel => { root.confirm-modal-open = false; }
+        confirm => {
+            root.confirm-modal-open = false;
+            root.confirm-accepted(root.confirm-kind);
+        }
+    }
+
+    if root.custom-name-modal-open : CustomNameModal {
+        orig-name: root.custom-name-orig;
+        draft-name <=> root.custom-name-draft;
+        cancel => { root.custom-name-modal-open = false; }
+        save(val) => {
+            root.custom-name-modal-open = false;
+            root.row-custom-name-saved(root.custom-name-item-id, val);
+        }
+        clear-custom => {
+            root.custom-name-modal-open = false;
+            root.row-custom-name-cleared(root.custom-name-item-id);
+        }
+    }
+
+    if root.preset-modal-open : PresetModal {
+        presets: root.presets-model;
+        new-preset-name <=> root.new-preset-name;
+        close => { root.preset-modal-open = false; }
+        save-preset(name) => {
+            root.save-preset(name);
+            root.new-preset-name = "";
+        }
+        apply-preset(name) => {
+            root.preset-modal-open = false;
+            root.apply-preset(name);
+        }
+        delete-preset(name) => { root.delete-preset(name); }
+    }
+}

@@ -1,0 +1,38 @@
+[package]
+name = "renamer-gui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Fast, lightweight Windows desktop batch file renamer powered by Slint and renamer-core."
+
+[[bin]]
+name = "Renamer"
+path = "src/main.rs"
+
+[dependencies]
+renamer-core = { path = "../renamer-core" }
+rfd = "0.18"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+slint = { version = "1.19", default-features = false, features = [
+    "std",
+    "backend-winit",
+    "renderer-femtovg",
+    "renderer-software",
+    "accessibility",
+    "compat-1-2",
+    "unstable-winit-030",
+] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+] }
+
+[build-dependencies]
+slint-build = "1.19"
+winresource = "0.1"
+
+[dev-dependencies]
+tempfile = "3.27"

@@ -1,20 +1,11 @@
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
-
-# PyInstaller
-build/
-dist/
+# Rust
+/target/
 *.exe
 
-# Test
-.pytest_cache/
-
-# IDE
+# IDE & OS
 .vscode/
 .idea/
 *.swp
 *.swo
+.DS_Store
+Thumbs.db
