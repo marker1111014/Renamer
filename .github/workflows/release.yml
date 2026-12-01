@@ -101,7 +101,7 @@ jobs:
             archlinux:latest \
             bash -euo pipefail -c '
               if grep -q DisableSandbox /etc/pacman.conf; then sed -i "s/^#*DisableSandbox.*/DisableSandbox/" /etc/pacman.conf; fi
-              pacman -Syu --noconfirm --needed base-devel rust fontconfig pkgconf
+              pacman -Syu --noconfirm --needed base-devel rust fontconfig freetype2 pkgconf noto-fonts-cjk
               useradd -m builder
               mkdir -p /home/builder/pkg
               cp /work/packaging/arch/PKGBUILD /home/builder/pkg/PKGBUILD
