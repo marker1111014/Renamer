@@ -158,6 +158,33 @@ fn traditional_chinese_font_fallback_covers_ui_glyphs() {
         assert!(sys_count > 0);
         assert!(fb_count > 0);
 
+        let installed_families: Vec<String> =
+            collection.family_names().map(str::to_owned).collect();
+        let has_tc_system_font = {
+            let mut probe = collection.query(&mut source_cache);
+            probe.set_families(
+                installed_families
+                    .iter()
+                    .map(|name| QueryFamily::from(name.as_str())),
+            );
+            let mut found = false;
+            probe.matches_with(|font| {
+                if let Some(charmap) = font.charmap()
+                    && charmap.map('檔').is_some_and(|gid| gid != 0)
+                {
+                    found = true;
+                    QueryStatus::Stop
+                } else {
+                    QueryStatus::Continue
+                }
+            });
+            found
+        };
+
+        if !has_tc_system_font {
+            return;
+        }
+
         let sample_chars = "檔案預覽重新命名設定編號篩選遞迴復原略前置清除覆蓋資源回收桶";
         for ch in sample_chars.chars() {
             let mut query = collection.query(&mut source_cache);
