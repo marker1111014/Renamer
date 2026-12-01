@@ -136,3 +136,80 @@ fn apply_rename_outcome_handles_core_error_cleanly() {
     assert_eq!(report.title, "復原失敗");
     assert!(!ctrl.is_busy);
 }
+
+#[test]
+fn traditional_chinese_font_fallback_covers_ui_glyphs() {
+    use renamer_gui::fonts::build_cjk_prioritized_collection;
+    use slint::fontique_012::fontique::{
+        FallbackKey, GenericFamily, QueryFamily, QueryStatus, Script,
+    };
+
+    let mut collection = build_cjk_prioritized_collection();
+    let mut source_cache = Default::default();
+
+    // Ensure SystemUi and Han fallback include at least one font when system fonts exist.
+    let sys_count = collection.generic_families(GenericFamily::SystemUi).count();
+    let hani = Script::from_bytes(*b"Hani");
+    let fb_count = collection
+        .fallback_families(FallbackKey::new(hani, None))
+        .count();
+
+    if collection.family_names().next().is_some() {
+        assert!(sys_count > 0);
+        assert!(fb_count > 0);
+
+        let installed_families: Vec<String> =
+            collection.family_names().map(str::to_owned).collect();
+        let has_tc_system_font = {
+            let mut probe = collection.query(&mut source_cache);
+            probe.set_families(
+                installed_families
+                    .iter()
+                    .map(|name| QueryFamily::from(name.as_str())),
+            );
+            let mut found = false;
+            probe.matches_with(|font| {
+                if let Some(charmap) = font.charmap()
+                    && charmap.map('檔').is_some_and(|gid| gid != 0)
+                {
+                    found = true;
+                    QueryStatus::Stop
+                } else {
+                    QueryStatus::Continue
+                }
+            });
+            found
+        };
+
+        if !has_tc_system_font {
+            return;
+        }
+
+        let sample_chars = "檔案預覽重新命名設定編號篩選遞迴復原略前置清除覆蓋資源回收桶";
+        for ch in sample_chars.chars() {
+            let mut query = collection.query(&mut source_cache);
+            query.set_families([
+                QueryFamily::Generic(GenericFamily::SystemUi),
+                QueryFamily::Generic(GenericFamily::SansSerif),
+            ]);
+            query.set_fallbacks(FallbackKey::new(hani, None));
+
+            let mut matched = false;
+            query.matches_with(|font| {
+                if let Some(charmap) = font.charmap()
+                    && charmap.map(ch).is_some_and(|gid| gid != 0)
+                {
+                    matched = true;
+                    QueryStatus::Stop
+                } else {
+                    QueryStatus::Continue
+                }
+            });
+            assert!(
+                matched,
+                "Expected prioritized font stack to provide glyph for '{ch}' (U+{:04X})",
+                ch as u32
+            );
+        }
+    }
+}

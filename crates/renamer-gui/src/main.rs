@@ -15,6 +15,7 @@ use renamer_core::{
 };
 use renamer_gui::config::{AppSettings, RuleMode, load_settings, save_settings};
 use renamer_gui::controller::GuiController;
+use renamer_gui::fonts::configure_app_fonts;
 use slint::winit_030::{EventResult, WinitWindowAccessor, winit};
 use slint::{
     CloseRequestResponse, ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel,
@@ -55,6 +56,8 @@ struct AppRuntime {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    configure_app_fonts();
+
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .select()?;
@@ -96,8 +99,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Restore persisted window size
     {
         let st = runtime.borrow();
-        let w = st.ctrl.settings.window_width.max(720.0);
-        let h = st.ctrl.settings.window_height.max(540.0);
+        let w = st.ctrl.settings.window_width.max(760.0);
+        let h = st.ctrl.settings.window_height.max(580.0);
         ui.window().set_size(slint::LogicalSize::new(w, h));
     }
 
@@ -105,10 +108,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     setup_winit_events(&ui, &runtime);
     setup_callbacks(&ui, &runtime);
 
-    // Load CLI file/folder arguments (supports Windows "Send To" / drag-onto-exe)
+    // Load CLI file/folder arguments once the Slint event loop is running
     let cli_inputs: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
     if !cli_inputs.is_empty() {
-        start_background_scan(&ui, &runtime, cli_inputs);
+        let ui_weak = ui.as_weak();
+        let rt_clone = runtime.clone();
+        Timer::single_shot(Duration::from_millis(10), move || {
+            if let Some(app) = ui_weak.upgrade() {
+                start_background_scan(&app, &rt_clone, cli_inputs);
+            }
+        });
     }
 
     ui.run()?;

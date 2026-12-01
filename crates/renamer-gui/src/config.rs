@@ -172,8 +172,8 @@ pub struct AppSettings {
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
-            window_width: 920.0,
-            window_height: 700.0,
+            window_width: 960.0,
+            window_height: 720.0,
             mode: RuleMode::Classic,
             classic: ClassicConfig::default(),
             pipeline: PipelineFormState::default(),
