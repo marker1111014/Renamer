@@ -18,14 +18,14 @@ fi
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-PKG_DIR="$TMP_DIR/Renamer-linux-x86_64"
+PKG_DIR="$TMP_DIR/renamer-linux-x86_64"
 mkdir -p "$PKG_DIR" "$OUT_DIR"
 
-install -m 0755 "$BIN_PATH" "$PKG_DIR/Renamer"
+install -m 0755 "$BIN_PATH" "$PKG_DIR/renamer"
 install -m 0644 "$ROOT_DIR/packaging/linux/renamer.desktop" "$PKG_DIR/renamer.desktop"
 install -m 0644 "$ROOT_DIR/crates/renamer-gui/ui/icons/app-logo.svg" "$PKG_DIR/renamer.svg"
 install -m 0644 "$ROOT_DIR/README.md" "$PKG_DIR/README.md"
 
-TAR_OUT="$OUT_DIR/Renamer-linux-x86_64.tar.gz"
-tar -C "$TMP_DIR" -czf "$TAR_OUT" "Renamer-linux-x86_64"
+TAR_OUT="$OUT_DIR/renamer-linux-x86_64.tar.gz"
+tar -C "$TMP_DIR" -czf "$TAR_OUT" "renamer-linux-x86_64"
 echo "Built $TAR_OUT"

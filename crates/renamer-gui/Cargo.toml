@@ -6,7 +6,7 @@ rust-version.workspace = true
 description = "Fast, lightweight Windows desktop batch file renamer powered by Slint and renamer-core."
 
 [[bin]]
-name = "Renamer"
+name = "renamer"
 path = "src/main.rs"
 
 [dependencies]

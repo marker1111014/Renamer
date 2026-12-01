@@ -22,19 +22,19 @@ jobs:
         run: cargo test --workspace --locked
 
       - name: Build Windows Single-File Executable
-        run: cargo build --release --locked --bin Renamer
+        run: cargo build --release --locked --bin renamer
 
       - name: Report Binary Size
         shell: pwsh
         run: |
-          $size = (Get-Item "target/release/Renamer.exe").Length / 1MB
-          Write-Host ("Built Renamer.exe: {0:N2} MB" -f $size)
+          $size = (Get-Item "target/release/renamer.exe").Length / 1MB
+          Write-Host ("Built renamer.exe: {0:N2} MB" -f $size)
 
       - name: Upload Windows Artifact
         uses: actions/upload-artifact@v4
         with:
           name: windows-release
-          path: target/release/Renamer.exe
+          path: target/release/renamer.exe
           if-no-files-found: error
 
   build-debian:
@@ -63,9 +63,9 @@ jobs:
               curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
               export PATH="/root/.cargo/bin:$PATH"
               cargo test --workspace --locked
-              cargo build --release --locked --bin Renamer
-              bash packaging/linux/package-deb.sh target/release/Renamer "$REL_VERSION" dist-debian
-              bash packaging/linux/package-portable.sh target/release/Renamer dist-debian
+              cargo build --release --locked --bin renamer
+              bash packaging/linux/package-deb.sh target/release/renamer "$REL_VERSION" dist-debian
+              bash packaging/linux/package-portable.sh target/release/renamer dist-debian
               chmod -R a+rX dist-debian
               ls -lh dist-debian
             '
@@ -92,7 +92,7 @@ jobs:
       - name: Build in Arch Linux Container
         run: |
           mkdir -p dist-arch
-          git archive --format=tar.gz --prefix="Renamer-${{ steps.meta.outputs.version }}/" -o "/tmp/renamer-${{ steps.meta.outputs.version }}.tar.gz" HEAD
+          git archive --format=tar.gz --prefix="renamer-${{ steps.meta.outputs.version }}/" -o "/tmp/renamer-${{ steps.meta.outputs.version }}.tar.gz" HEAD
           docker run --rm \
             -e "REL_VERSION=${{ steps.meta.outputs.version }}" \
             -v "${{ github.workspace }}:/work" \
@@ -141,7 +141,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: release-assets/*
-          name: Renamer ${{ github.ref_name }}
+          name: renamer ${{ github.ref_name }}
           draft: false
           prerelease: false
           generate_release_notes: true

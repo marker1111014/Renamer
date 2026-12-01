@@ -12,9 +12,9 @@ fn main() {
         if icon_path.exists() {
             res.set_icon(icon_path.to_str().unwrap_or("../../favicon.ico"));
         }
-        res.set("ProductName", "Renamer 重新命名工具");
+        res.set("ProductName", "renamer 重新命名工具");
         res.set("FileDescription", "現代且極速的桌面批次檔案重新命名工具");
-        res.set("OriginalFilename", "Renamer.exe");
+        res.set("OriginalFilename", "renamer.exe");
         res.set_manifest(
             r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0" xmlns:asmv3="urn:schemas-microsoft-com:asm.v3">
@@ -39,7 +39,7 @@ fn main() {
 </assembly>
 "#,
         );
-        if let Err(err) = res.compile_for("Renamer") {
+        if let Err(err) = res.compile_for("renamer") {
             println!("cargo:warning=Failed to compile Windows resources: {err}");
         }
     }

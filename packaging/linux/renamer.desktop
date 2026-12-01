@@ -1,7 +1,7 @@
 [Desktop Entry]
-Name=Renamer
-Name[zh_TW]=Renamer 批次重新命名工具
-GenericName=Batch File Renamer
+Name=renamer
+Name[zh_TW]=renamer 批次重新命名工具
+GenericName=Batch file renamer
 GenericName[zh_TW]=批次檔案重新命名工具
 Comment=Fast, modern batch file renamer with live preview and transaction undo
 Comment[zh_TW]=極速且現代的批次檔案重新命名工具，支援即時預覽、拖曳排序與安全復原
@@ -11,4 +11,4 @@ Terminal=false
 Type=Application
 Categories=Utility;FileTools;System;
 Keywords=rename;batch;files;重新命名;批次;
-StartupWMClass=Renamer
+StartupWMClass=renamer

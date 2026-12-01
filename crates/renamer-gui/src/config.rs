@@ -213,7 +213,7 @@ pub fn config_file_path() -> Option<PathBuf> {
     #[cfg(target_os = "windows")]
     {
         std::env::var_os("APPDATA")
-            .map(|dir| PathBuf::from(dir).join("Renamer").join("settings.json"))
+            .map(|dir| PathBuf::from(dir).join("renamer").join("settings.json"))
     }
     #[cfg(not(target_os = "windows"))]
     {

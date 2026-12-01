@@ -1,4 +1,4 @@
-# Renamer 重新命名工具 (v2.2 Rust Edition)
+# renamer 重新命名工具 (v2.2 Rust Edition)
 
 ![Rust](https://img.shields.io/badge/Rust-1.95%2B-orange?logo=rust)
 ![GUI](https://img.shields.io/badge/GUI-Slint%20(winit%20%2B%20femtovg)-blue)
@@ -11,9 +11,9 @@
 
 ## 📦 下載與安裝（GitHub Releases）
 
-前往 [Releases 頁面](https://github.com/marker1111014/Renamer/releases) 依系統選擇對應檔案：
+前往 [Releases 頁面](https://github.com/marker1111014/renamer/releases) 依系統選擇對應檔案：
 
-- **Windows 10/11 (x86_64)**：下載 `Renamer.exe` 直接雙擊執行。
+- **Windows 10/11 (x86_64)**：下載 `renamer.exe` 直接雙擊執行。
 - **Debian / Ubuntu (x86_64)**：下載 `renamer_<version>_amd64.deb` 後執行：
   ```bash
   sudo apt install ./renamer_*_amd64.deb
@@ -22,7 +22,7 @@
   ```bash
   sudo pacman -U renamer-*.pkg.tar.zst
   ```
-- **通用 Linux (x86_64)**：下載 `Renamer-linux-x86_64.tar.gz`（基於 Debian 12 glibc 2.36 建置，解壓即可執行 `./Renamer`）。
+- **通用 Linux (x86_64)**：下載 `renamer-linux-x86_64.tar.gz`（基於 Debian 12 glibc 2.36 建置，解壓即可執行 `./renamer`）。
 
 ---
 
@@ -54,14 +54,14 @@
 ### 4. 安全復原 (`Ctrl+Z`) 與背景掃描
 * **成功提交式 Undo 堆疊**：僅在復原實際成功後才彈出歷史紀錄，取消或失敗不會遺失復原點。
 * **非阻塞背景作業**：資料夾遞迴掃描（支援副檔名篩選與過濾 `.git` / `Thumbs.db` / `desktop.ini` / `.DS_Store`）與大批更名皆於背景執行緒處理，支援隨時中止與視窗關閉保護。
-* **跨平台設定整合**：支援命令列傳參啟動（拖放檔案至執行檔或 Linux 桌面啟動器），設定分別儲存於 Windows `%APPDATA%\Renamer\settings.json` 與 Linux `~/.config/renamer/settings.json`。
+* **跨平台設定整合**：支援命令列傳參啟動（拖放檔案至執行檔或 Linux 桌面啟動器），設定分別儲存於 Windows `%APPDATA%\renamer\settings.json` 與 Linux `~/.config/renamer/settings.json`。
 
 ---
 
 ## 📂 專案架構
 
 ```text
-Renamer/
+renamer/
 ├── Cargo.toml                         # Cargo Workspace 與 Release 瘦身設定
 ├── Cargo.lock                         # 鎖定依賴版本確保建置可重現
 ├── favicon.ico                        # 應用程式圖示（內嵌至 Windows .exe）
@@ -101,9 +101,9 @@ cargo test --workspace
 ### 3. 本機執行與發行打包
 ```bash
 # 開發模式啟動
-cargo run --bin Renamer
+cargo run --bin renamer
 
 # 建置瘦身版 Release 執行檔
-cargo build --release --bin Renamer
+cargo build --release --bin renamer
 ```
-建置完成後，獨立執行檔位於 `target/release/Renamer.exe`（Windows）或 `target/release/Renamer`（Linux）。
+建置完成後，獨立執行檔位於 `target/release/renamer.exe`（Windows）或 `target/release/renamer`（Linux）。

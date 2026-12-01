@@ -29,7 +29,6 @@ mkdir -p \
     "$OUT_DIR"
 
 install -m 0755 "$BIN_PATH" "$STAGE_DIR/usr/bin/renamer"
-ln -s renamer "$STAGE_DIR/usr/bin/Renamer"
 install -m 0644 "$ROOT_DIR/packaging/linux/renamer.desktop" "$STAGE_DIR/usr/share/applications/renamer.desktop"
 install -m 0644 "$ROOT_DIR/crates/renamer-gui/ui/icons/app-logo.svg" "$STAGE_DIR/usr/share/icons/hicolor/scalable/apps/renamer.svg"
 install -m 0644 "$ROOT_DIR/README.md" "$STAGE_DIR/usr/share/doc/renamer/README.md"
@@ -44,7 +43,7 @@ Priority: optional
 Architecture: amd64
 Installed-Size: ${INSTALLED_SIZE}
 Maintainer: marker1111014
-Homepage: https://github.com/marker1111014/Renamer
+Homepage: https://github.com/marker1111014/renamer
 Depends: libc6, libfontconfig1, libfreetype6, fonts-noto-cjk | fonts-wqy-microhei | fonts-wqy-zenhei
 Recommends: xdg-desktop-portal
 Description: Fast, modern batch file renamer built with Rust and Slint

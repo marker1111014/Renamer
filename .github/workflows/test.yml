@@ -42,15 +42,15 @@ jobs:
       - name: Build Windows Release Smoke Test
         if: matrix.os == 'windows-latest'
         run: |
-          cargo build --release --locked --bin Renamer
-          Write-Host ("Renamer.exe size: {0:N2} MB" -f ((Get-Item "target/release/Renamer.exe").Length / 1MB))
+          cargo build --release --locked --bin renamer
+          Write-Host ("renamer.exe size: {0:N2} MB" -f ((Get-Item "target/release/renamer.exe").Length / 1MB))
 
       - name: Build Linux Packaging Smoke Test
         if: matrix.os == 'ubuntu-latest'
         run: |
-          cargo build --release --locked --bin Renamer
+          cargo build --release --locked --bin renamer
           mkdir -p /tmp/renamer-dist
-          bash packaging/linux/package-deb.sh target/release/Renamer 2.2.0 /tmp/renamer-dist
-          bash packaging/linux/package-portable.sh target/release/Renamer /tmp/renamer-dist
-          dpkg-deb -I /tmp/renamer-dist/renamer_2.2.0_amd64.deb
-          tar -tzf /tmp/renamer-dist/Renamer-linux-x86_64.tar.gz
+          bash packaging/linux/package-deb.sh target/release/renamer 2.2.1 /tmp/renamer-dist
+          bash packaging/linux/package-portable.sh target/release/renamer /tmp/renamer-dist
+          dpkg-deb -I /tmp/renamer-dist/renamer_2.2.1_amd64.deb
+          tar -tzf /tmp/renamer-dist/renamer-linux-x86_64.tar.gz
