@@ -12,26 +12,26 @@ export component ActionButton inherits Rectangle {
     in property <bool> subtle: false;
     in property <bool> enabled: true;
     in property <length> horizontal-padding: 12px;
-    in property <length> btn-height: 32px;
+    in property <length> btn-height: 30px;
     callback clicked();
 
     height: root.btn-height;
     horizontal-stretch: 0;
     vertical-stretch: 0;
     min-width: hl.preferred-width;
-    border-radius: 7px;
+    border-radius: Theme.radius;
     border-width: 1px;
     border-color: !root.enabled
-        ? Theme.border-subtle
+        ? (root.subtle ? transparent : Theme.border-subtle)
         : root.primary
-            ? (ta.has-hover ? #93C5FD88 : #60A5FA55)
+            ? (ta.has-hover ? #93C5FD90 : #60A5FA66)
             : root.danger
                 ? Theme.danger-border
                 : root.subtle
                     ? (ta.has-hover ? Theme.border : transparent)
                     : (ta.has-hover ? Theme.border-hover : Theme.border);
     background: !root.enabled
-        ? (root.primary ? #1E293B : (root.subtle ? transparent : Theme.bg-input))
+        ? (root.subtle ? transparent : Theme.bg-alt)
         : root.primary
             ? (ta.pressed ? Theme.accent-pressed : (ta.has-hover ? Theme.accent-hover : Theme.accent))
             : root.danger
@@ -112,15 +112,15 @@ export component DarkCheckBox inherits Rectangle {
         VerticalLayout {
             alignment: center;
             box := Rectangle {
-                width: 17px;
-                height: 17px;
-                border-radius: 5px;
+                width: 16px;
+                height: 16px;
+                border-radius: Theme.radius;
                 border-width: 1px;
                 border-color: !root.enabled
                     ? Theme.border-subtle
                     : (root.checked
                         ? (ta.has-hover ? Theme.accent-hover : Theme.accent)
-                        : (ta.has-hover ? Theme.border-hover : Theme.border));
+                        : (ta.has-hover ? Theme.accent-hover : Theme.border-hover));
                 background: !root.enabled
                     ? Theme.bg-input
                     : (root.checked
@@ -132,8 +132,8 @@ export component DarkCheckBox inherits Rectangle {
 
                 if root.checked : Image {
                     source: @image-url("icons/check.svg");
-                    width: 11px;
-                    height: 11px;
+                    width: 10px;
+                    height: 10px;
                     x: (parent.width - self.width) / 2;
                     y: (parent.height - self.height) / 2;
                     colorize: root.enabled ? #FFFFFF : Theme.text-dim;
@@ -164,11 +164,14 @@ export component ModeTabButton inherits Rectangle {
     in property <bool> active: false;
     callback clicked();
 
-    height: 28px;
+    height: 48px;
+    horizontal-stretch: 0;
     vertical-stretch: 0;
-    min-width: lbl.preferred-width + 24px;
-    border-radius: 6px;
-    background: root.active ? Theme.accent : (ta.has-hover ? Theme.bg-hover : transparent);
+    min-width: lbl.preferred-width + 26px;
+    border-radius: Theme.radius;
+    background: root.active
+        ? Theme.accent-soft
+        : (ta.has-hover ? Theme.bg-alt : transparent);
 
     animate background { duration: 140ms; }
 
@@ -179,6 +182,18 @@ export component ModeTabButton inherits Rectangle {
         font-weight: root.active ? 600 : 500;
         horizontal-alignment: center;
         vertical-alignment: center;
+    }
+
+    // Crisp 2px architectural bottom indicator bar
+    Rectangle {
+        x: 0px;
+        y: parent.height - 2px;
+        width: parent.width;
+        height: 2px;
+        background: root.active
+            ? Theme.accent
+            : (ta.has-hover ? Theme.border-hover : transparent);
+        animate background { duration: 140ms; }
     }
 
     ta := TouchArea {
@@ -199,11 +214,11 @@ export component DarkLineEdit inherits Rectangle {
     callback edited(string);
     callback accepted(string);
 
-    height: 32px;
+    height: 30px;
     vertical-stretch: 0;
     min-width: 60px;
-    border-radius: 7px;
-    background: root.enabled ? Theme.bg-input : #111318;
+    border-radius: Theme.radius;
+    background: root.enabled ? Theme.bg-input : Theme.bg-deep;
     border-width: 1px;
     border-color: !root.enabled
         ? Theme.border-subtle
@@ -320,7 +335,7 @@ export component DarkLineEdit inherits Rectangle {
             Rectangle {
                 width: 18px;
                 height: 18px;
-                border-radius: 9px;
+                border-radius: Theme.radius;
                 background: clear-ta.has-hover ? Theme.bg-hover : transparent;
                 Image {
                     source: @image-url("icons/close.svg");
@@ -367,11 +382,11 @@ export component DarkSpinBox inherits Rectangle {
         ti.text = root.value;
     }
 
-    height: 32px;
+    height: 30px;
     vertical-stretch: 0;
     min-width: 82px;
-    border-radius: 7px;
-    background: root.enabled ? Theme.bg-input : #111318;
+    border-radius: Theme.radius;
+    background: root.enabled ? Theme.bg-input : Theme.bg-deep;
     border-width: 1px;
     border-color: !root.enabled
         ? Theme.border-subtle
@@ -406,8 +421,7 @@ export component DarkSpinBox inherits Rectangle {
             background: dec-ta.has-hover && root.enabled && root.value > root.minimum
                 ? Theme.bg-hover
                 : transparent;
-            border-top-left-radius: 6px;
-            border-bottom-left-radius: 6px;
+            border-radius: Theme.radius;
 
             Image {
                 source: @image-url("icons/minus.svg");
@@ -489,8 +503,7 @@ export component DarkSpinBox inherits Rectangle {
             background: inc-ta.has-hover && root.enabled && root.value < root.maximum
                 ? Theme.bg-hover
                 : transparent;
-            border-top-right-radius: 6px;
-            border-bottom-right-radius: 6px;
+            border-radius: Theme.radius;
 
             Image {
                 source: @image-url("icons/plus.svg");
@@ -519,11 +532,11 @@ export component DarkComboBox inherits Rectangle {
         ? root.model[root.current-index]
         : "";
 
-    height: 32px;
+    height: 30px;
     vertical-stretch: 0;
     min-width: 74px;
-    border-radius: 7px;
-    background: root.enabled ? (ta.has-hover ? Theme.bg-alt : Theme.bg-input) : #111318;
+    border-radius: Theme.radius;
+    background: root.enabled ? (ta.has-hover ? Theme.bg-alt : Theme.bg-input) : Theme.bg-deep;
     border-width: 1px;
     border-color: !root.enabled
         ? Theme.border-subtle
@@ -565,9 +578,9 @@ export component DarkComboBox inherits Rectangle {
 
     popup := PopupWindow {
         x: 0px;
-        y: root.height + 4px;
+        y: root.height + 2px;
         width: max(root.width, 118px);
-        height: root.model.length * 32px + 10px;
+        height: root.model.length * 32px + 8px;
         close-policy: close-on-click-outside;
 
         Rectangle {
@@ -576,8 +589,8 @@ export component DarkComboBox inherits Rectangle {
             background: Theme.bg-alt;
             border-width: 1px;
             border-color: Theme.border-hover;
-            border-radius: 8px;
-            drop-shadow-color: #00000080;
+            border-radius: Theme.radius;
+            drop-shadow-color: #00000090;
             drop-shadow-offset-y: 6px;
             drop-shadow-blur: 16px;
 
@@ -587,7 +600,7 @@ export component DarkComboBox inherits Rectangle {
 
                 for item[idx] in root.model : Rectangle {
                     height: 30px;
-                    border-radius: 5px;
+                    border-radius: Theme.radius;
                     background: opt-ta.has-hover
                         ? Theme.bg-hover
                         : (idx == root.current-index ? Theme.accent-soft : transparent);
@@ -640,16 +653,16 @@ export component DarkBadge inherits Rectangle {
     in property <color> fg: Theme.text-secondary;
     in property <color> bd: transparent;
 
-    height: 21px;
-    width: hl.preferred-width + 14px;
-    border-radius: 6px;
+    height: 20px;
+    width: hl.preferred-width + 12px;
+    border-radius: Theme.radius;
     border-width: root.bd != transparent ? 1px : 0px;
     border-color: root.bd;
     background: root.bg;
 
     hl := HorizontalLayout {
-        padding-left: 7px;
-        padding-right: 7px;
+        padding-left: 6px;
+        padding-right: 6px;
         spacing: 4px;
         alignment: center;
 
@@ -692,7 +705,7 @@ export component FileListRow inherits Rectangle {
     callback clear-custom-name();
     callback remove-selected();
 
-    height: 48px;
+    height: 46px;
     width: 100%;
 
     ContextMenuArea {
@@ -755,17 +768,37 @@ export component FileListRow inherits Rectangle {
         row-bg := Rectangle {
             width: 100%;
             height: 100%;
-            border-radius: 7px;
+            border-radius: Theme.radius;
             background: root.entry.selected
-                ? (row-ta.has-hover ? #2563EB40 : #2563EB2E)
+                ? (row-ta.has-hover ? #2563EB3A : #2563EB24)
                 : (row-ta.has-hover
                     ? Theme.bg-hover
-                    : (Math.mod(root.row-index, 2) == 1 ? #FFFFFF05 : transparent));
-            border-width: drop-zone.has-drag || root.entry.selected ? 1px : 0px;
-            border-color: drop-zone.has-drag ? Theme.mint : Theme.accent-border;
+                    : (Math.mod(root.row-index, 2) == 1 ? #FFFFFF03 : transparent));
+            border-width: drop-zone.has-drag ? 1px : 0px;
+            border-color: drop-zone.has-drag ? Theme.mint : transparent;
             opacity: drag-handle.dragging ? 0.45 : 1.0;
 
             animate background { duration: 100ms; }
+
+            // Crisp 2px left selection / drag-target indicator bar
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: 2px;
+                height: parent.height;
+                background: drop-zone.has-drag
+                    ? Theme.mint
+                    : (root.entry.selected ? Theme.accent : transparent);
+            }
+
+            // Hairline horizontal row grid separator
+            Rectangle {
+                x: 0px;
+                y: parent.height - 1px;
+                width: parent.width;
+                height: 1px;
+                background: Theme.border-subtle;
+            }
 
             drop-zone := DropArea {
                 can-drop(event) => {
@@ -793,13 +826,14 @@ export component FileListRow inherits Rectangle {
             }
 
             HorizontalLayout {
-                padding-left: 8px;
-                padding-right: 10px;
+                padding-left: 12px;
+                padding-right: 14px;
                 spacing: 8px;
 
                 // Drag handle
                 Rectangle {
                     width: 16px;
+                    horizontal-stretch: 0;
                     background: transparent;
                     drag-handle := DragArea {
                         enabled: root.controls-enabled;
@@ -821,6 +855,8 @@ export component FileListRow inherits Rectangle {
 
                 // Enable / Disable checkbox
                 VerticalLayout {
+                    width: 20px;
+                    horizontal-stretch: 0;
                     alignment: center;
                     Rectangle {
                         width: 20px;
@@ -831,7 +867,7 @@ export component FileListRow inherits Rectangle {
                             height: 16px;
                             x: 2px;
                             y: 2px;
-                            border-radius: 4px;
+                            border-radius: Theme.radius;
                             border-width: 1px;
                             border-color: root.entry.enabled
                                 ? Theme.accent
@@ -859,6 +895,8 @@ export component FileListRow inherits Rectangle {
 
                 // Original file name + parent directory
                 VerticalLayout {
+                    min-width: 0px;
+                    preferred-width: 0px;
                     horizontal-stretch: 1;
                     alignment: center;
                     spacing: 2px;
@@ -881,19 +919,25 @@ export component FileListRow inherits Rectangle {
 
                 // Arrow
                 VerticalLayout {
+                    width: 20px;
+                    horizontal-stretch: 0;
                     alignment: center;
                     Image {
                         source: @image-url("icons/arrow-right.svg");
                         width: 14px;
                         height: 14px;
-                        colorize: root.entry.selected
-                            ? #93C5FD
-                            : (root.entry.is-changed ? Theme.mint : Theme.text-dim);
+                        colorize: root.entry.is-invalid || root.entry.is-conflict
+                            ? Theme.danger
+                            : (root.entry.is-changed
+                                ? Theme.mint
+                                : (root.entry.selected ? #64748B : Theme.border-hover));
                     }
                 }
 
                 // Preview new name
                 VerticalLayout {
+                    min-width: 0px;
+                    preferred-width: 0px;
                     horizontal-stretch: 1;
                     alignment: center;
                     spacing: 2px;
@@ -906,7 +950,7 @@ export component FileListRow inherits Rectangle {
                                 ? Theme.text-dim
                                 : (root.entry.is-changed
                                     ? Theme.mint
-                                    : (root.entry.selected ? #CBD5E1 : Theme.text-dim));
+                                    : (root.entry.selected ? Theme.text-secondary : Theme.text-dim));
                         font-size: 13px;
                         font-weight: root.entry.is-changed || root.entry.is-invalid || root.entry.is-conflict ? 600 : 400;
                         overflow: elide;
@@ -922,7 +966,7 @@ export component FileListRow inherits Rectangle {
                 // Badges & quick reorder controls
                 HorizontalLayout {
                     horizontal-stretch: 0;
-                    min-width: 68px;
+                    width: 118px;
                     spacing: 5px;
                     alignment: end;
 
@@ -983,7 +1027,7 @@ export component FileListRow inherits Rectangle {
                                 Rectangle {
                                     width: 24px;
                                     height: 24px;
-                                    border-radius: 5px;
+                                    border-radius: Theme.radius;
                                     background: up-ta.has-hover && root.row-index > 0 ? Theme.bg-alt : transparent;
                                     border-width: up-ta.has-hover && root.row-index > 0 ? 1px : 0px;
                                     border-color: Theme.border-hover;
@@ -1004,7 +1048,7 @@ export component FileListRow inherits Rectangle {
                                 Rectangle {
                                     width: 24px;
                                     height: 24px;
-                                    border-radius: 5px;
+                                    border-radius: Theme.radius;
                                     background: dn-ta.has-hover && root.row-index + 1 < root.total-count ? Theme.bg-alt : transparent;
                                     border-width: dn-ta.has-hover && root.row-index + 1 < root.total-count ? 1px : 0px;
                                     border-color: Theme.border-hover;

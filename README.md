@@ -1,11 +1,11 @@
-# Renamer 重新命名工具 (v2.1 Rust Edition)
+# Renamer 重新命名工具 (v2.2 Rust Edition)
 
 ![Rust](https://img.shields.io/badge/Rust-1.95%2B-orange?logo=rust)
 ![GUI](https://img.shields.io/badge/GUI-Slint%20(winit%20%2B%20femtovg)-blue)
 ![Tests](https://img.shields.io/badge/Tests-30%20Passed-brightgreen)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Debian%20%7C%20Arch%20Linux-lightgrey)
 
-極速瞬開、單檔精簡、跨平台的現代化桌面批次檔案重新命名工具。以 **Rust + Slint** 全面重寫，免去直譯器與單檔自解壓延遲，內建繁體中文優先字型鏈與全向量 SVG 圖示，並支援 Windows、Debian / Ubuntu 與 Arch Linux。
+極速瞬開、單檔精簡、跨平台的現代化桌面批次檔案重新命名工具。以 **Rust + Slint** 全面重寫，免去直譯器與單檔自解壓延遲，採用全方角細線網格深色介面、繁體中文優先字型鏈與全向量 SVG 圖示，並支援 Windows、Debian / Ubuntu 與 Arch Linux。
 
 ---
 
@@ -30,7 +30,7 @@
 
 ### 1. ⚡ 極速啟動與現代化雙欄即時預覽
 * **原生編譯執行檔**：無需 Python 環境、無需解壓縮暫存檔，雙擊即開。
-* **現代 Slate Dark 介面與全向量圖示**：自訂統一輸入框、緊湊數值微調與分段式模式切換，且全面使用向量 SVG 圖示與繁體中文優先字型鏈（Windows / Linux 不再出現缺字方塊）。
+* **方角極簡深色介面與全向量圖示**：採用 3 階深灰面板、1px 細分割線、底線式模式切換與邊框減噪工具列，全面搭配 SVG 向量圖示與繁體中文優先字型鏈（Windows / Linux 皆不出現缺字方塊）。
 * **虛擬化清單 (`ListView`)**：僅渲染可視範圍，同時顯示原始檔名、所屬目錄與目標新檔名，處理大量檔案依然流暢。
 * **智慧狀態著色與即時代號**：
   * 🟢 **薄荷綠 (`#34D399`)**：名稱即將變更的檔案。

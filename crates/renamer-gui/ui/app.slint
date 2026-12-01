@@ -182,116 +182,109 @@ export component RenamerWindow inherits Window {
 
             // ── Header Bar ──────────────────────────────────────────
             Rectangle {
+                height: 48px;
                 vertical-stretch: 0;
                 background: Theme.bg-card;
 
                 HorizontalLayout {
-                    padding-left: 20px;
-                    padding-right: 20px;
-                    padding-top: 12px;
-                    padding-bottom: 12px;
-                    spacing: 12px;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 10px;
 
-                    // Brand Logo + Title
+                    // Brand Logo + Clean Title + Accent Tag
                     HorizontalLayout {
+                        horizontal-stretch: 0;
                         spacing: 10px;
                         VerticalLayout {
                             alignment: center;
                             Image {
                                 source: @image-url("icons/app-logo.svg");
-                                width: 32px;
-                                height: 32px;
+                                width: 26px;
+                                height: 26px;
                             }
+                        }
+                        Text {
+                            text: "Renamer";
+                            color: Theme.text-primary;
+                            font-size: 16px;
+                            font-weight: 700;
+                            vertical-alignment: center;
                         }
                         VerticalLayout {
                             alignment: center;
-                            spacing: 2px;
-                            HorizontalLayout {
-                                alignment: start;
-                                spacing: 8px;
-                                Text {
-                                    text: "Renamer";
-                                    color: Theme.text-primary;
-                                    font-size: 17px;
-                                    font-weight: 700;
+                            Rectangle {
+                                height: 20px;
+                                width: ver-lbl.preferred-width + 16px;
+                                border-radius: Theme.radius;
+                                background: Theme.accent-soft;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                Rectangle {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: 2px;
+                                    height: parent.height;
+                                    background: Theme.accent;
+                                }
+                                ver-lbl := Text {
+                                    text: "批次重新命名";
+                                    color: #93C5FD;
+                                    font-size: 10px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
                                     vertical-alignment: center;
                                 }
-                                VerticalLayout {
-                                    alignment: center;
-                                    Rectangle {
-                                        height: 19px;
-                                        width: ver-lbl.preferred-width + 14px;
-                                        border-radius: 999px;
-                                        background: Theme.accent-soft;
-                                        border-width: 1px;
-                                        border-color: Theme.accent-border;
-                                        ver-lbl := Text {
-                                            text: "批次重新命名";
-                                            color: #93C5FD;
-                                            font-size: 10px;
-                                            font-weight: 600;
-                                            horizontal-alignment: center;
-                                            vertical-alignment: center;
-                                        }
-                                    }
-                                }
-                            }
-                            Text {
-                                text: "拖曳檔案／資料夾匯入・左鍵多選或拖曳排序・右鍵個別覆寫・覆蓋自動移至資源回收桶";
-                                color: Theme.text-secondary;
-                                font-size: 11px;
-                                overflow: elide;
                             }
                         }
                     }
 
                     Rectangle { horizontal-stretch: 1; background: transparent; }
 
-                    // Segmented Mode Switcher + Presets Button
+                    // Underline Mode Switcher + Presets Ghost Button
                     HorizontalLayout {
-                        spacing: 8px;
-                        VerticalLayout {
-                            alignment: center;
-                            Rectangle {
-                                height: 34px;
-                                border-radius: 8px;
-                                background: Theme.bg-input;
-                                border-width: 1px;
-                                border-color: Theme.border;
-                                HorizontalLayout {
-                                    padding: 3px;
-                                    spacing: 3px;
-                                    ModeTabButton {
-                                        text: "簡易模式";
-                                        active: root.active-mode == 0;
-                                        clicked => {
-                                            if (!root.is-busy && root.active-mode != 0) {
-                                                root.active-mode = 0;
-                                                root.rules-changed();
-                                            }
-                                        }
+                        horizontal-stretch: 0;
+                        spacing: 10px;
+                        HorizontalLayout {
+                            horizontal-stretch: 0;
+                            spacing: 2px;
+                            ModeTabButton {
+                                text: "簡易模式";
+                                active: root.active-mode == 0;
+                                clicked => {
+                                    if (!root.is-busy && root.active-mode != 0) {
+                                        root.active-mode = 0;
+                                        root.rules-changed();
                                     }
-                                    ModeTabButton {
-                                        text: "進階管線";
-                                        active: root.active-mode == 1;
-                                        clicked => {
-                                            if (!root.is-busy && root.active-mode != 1) {
-                                                root.active-mode = 1;
-                                                root.rules-changed();
-                                            }
-                                        }
+                                }
+                            }
+                            ModeTabButton {
+                                text: "進階管線";
+                                active: root.active-mode == 1;
+                                clicked => {
+                                    if (!root.is-busy && root.active-mode != 1) {
+                                        root.active-mode = 1;
+                                        root.rules-changed();
                                     }
                                 }
                             }
                         }
+
                         VerticalLayout {
+                            horizontal-stretch: 0;
+                            alignment: center;
+                            Rectangle { width: 1px; height: 18px; background: Theme.border; }
+                        }
+
+                        VerticalLayout {
+                            horizontal-stretch: 0;
                             alignment: center;
                             ActionButton {
                                 text: "預設集";
                                 has-icon: true;
                                 icon: @image-url("icons/sliders.svg");
-                                btn-height: 34px;
-                                horizontal-padding: 12px;
+                                subtle: true;
+                                btn-height: 30px;
+                                horizontal-padding: 10px;
                                 enabled: !root.is-busy;
                                 clicked => { root.preset-modal-open = true; }
                             }
@@ -301,95 +294,127 @@ export component RenamerWindow inherits Window {
             }
             Rectangle { height: 1px; vertical-stretch: 0; background: Theme.border; }
 
-            // ── Main Content ────────────────────────────────────────
-            VerticalLayout {
-                vertical-stretch: 1;
-                padding-left: 20px;
-                padding-right: 20px;
-                padding-top: 12px;
-                padding-bottom: 12px;
-                spacing: 10px;
+            // ── Action Toolbar Strip (Ghost Buttons) ────────────────
+            Rectangle {
+                height: 40px;
+                vertical-stretch: 0;
+                background: #10141C;
 
-                // ── Action Toolbar ──────────────────────────────────
                 HorizontalLayout {
-                    vertical-stretch: 0;
-                    spacing: 6px;
+                    padding-left: 12px;
+                    padding-right: 16px;
+                    spacing: 4px;
 
-                    ActionButton {
-                        text: "加入檔案";
-                        has-icon: true;
-                        icon: @image-url("icons/file-plus.svg");
-                        horizontal-padding: 10px;
-                        enabled: !root.is-busy;
-                        clicked => { root.add-files-clicked(); }
+                    VerticalLayout {
+                        horizontal-stretch: 0;
+                        alignment: center;
+                        ActionButton {
+                            text: "加入檔案";
+                            has-icon: true;
+                            icon: @image-url("icons/file-plus.svg");
+                            subtle: true;
+                            horizontal-padding: 9px;
+                            enabled: !root.is-busy;
+                            clicked => { root.add-files-clicked(); }
+                        }
                     }
-                    ActionButton {
-                        text: "加入資料夾";
-                        has-icon: true;
-                        icon: @image-url("icons/folder-plus.svg");
-                        horizontal-padding: 10px;
-                        enabled: !root.is-busy;
-                        clicked => { root.add-folder-clicked(); }
+                    VerticalLayout {
+                        horizontal-stretch: 0;
+                        alignment: center;
+                        ActionButton {
+                            text: "加入資料夾";
+                            has-icon: true;
+                            icon: @image-url("icons/folder-plus.svg");
+                            subtle: true;
+                            horizontal-padding: 9px;
+                            enabled: !root.is-busy;
+                            clicked => { root.add-folder-clicked(); }
+                        }
                     }
 
                     VerticalLayout {
+                        horizontal-stretch: 0;
                         alignment: center;
-                        padding-left: 2px;
-                        padding-right: 2px;
-                        Rectangle { width: 1px; height: 20px; background: Theme.border; }
+                        padding-left: 4px;
+                        padding-right: 4px;
+                        Rectangle { width: 1px; height: 18px; background: Theme.border; }
                     }
 
-                    sort-btn := ActionButton {
-                        text: "排序";
-                        has-icon: true;
-                        icon: @image-url("icons/sort.svg");
-                        has-trailing-icon: true;
-                        trailing-icon: @image-url("icons/chevron-down.svg");
-                        horizontal-padding: 10px;
-                        enabled: !root.is-busy && root.file-rows.length > 1;
-                        clicked => { root.sort-menu-open = !root.sort-menu-open; }
+                    VerticalLayout {
+                        horizontal-stretch: 0;
+                        alignment: center;
+                        sort-btn := ActionButton {
+                            text: "排序";
+                            has-icon: true;
+                            icon: @image-url("icons/sort.svg");
+                            has-trailing-icon: true;
+                            trailing-icon: @image-url("icons/chevron-down.svg");
+                            subtle: true;
+                            horizontal-padding: 9px;
+                            enabled: !root.is-busy && root.file-rows.length > 1;
+                            clicked => { root.sort-menu-open = !root.sort-menu-open; }
+                        }
                     }
-                    ActionButton {
-                        text: "復原";
-                        has-icon: true;
-                        icon: @image-url("icons/undo.svg");
-                        horizontal-padding: 10px;
-                        enabled: !root.is-busy && root.can-undo;
-                        clicked => { root.request-undo(); }
+                    VerticalLayout {
+                        horizontal-stretch: 0;
+                        alignment: center;
+                        ActionButton {
+                            text: "復原";
+                            has-icon: true;
+                            icon: @image-url("icons/undo.svg");
+                            subtle: true;
+                            horizontal-padding: 9px;
+                            enabled: !root.is-busy && root.can-undo;
+                            clicked => { root.request-undo(); }
+                        }
                     }
-                    ActionButton {
-                        text: "移除";
-                        has-icon: true;
-                        icon: @image-url("icons/x-circle.svg");
-                        subtle: true;
-                        horizontal-padding: 10px;
-                        enabled: !root.is-busy && root.has-selection;
-                        clicked => { root.remove-selected(); }
+                    VerticalLayout {
+                        horizontal-stretch: 0;
+                        alignment: center;
+                        ActionButton {
+                            text: "移除";
+                            has-icon: true;
+                            icon: @image-url("icons/x-circle.svg");
+                            subtle: true;
+                            horizontal-padding: 9px;
+                            enabled: !root.is-busy && root.has-selection;
+                            clicked => { root.remove-selected(); }
+                        }
                     }
-                    ActionButton {
-                        text: "清空";
-                        has-icon: true;
-                        icon: @image-url("icons/trash.svg");
-                        subtle: true;
-                        horizontal-padding: 10px;
-                        enabled: !root.is-busy && root.file-rows.length > 0;
-                        clicked => { root.request-clear(); }
+                    VerticalLayout {
+                        horizontal-stretch: 0;
+                        alignment: center;
+                        ActionButton {
+                            text: "清空";
+                            has-icon: true;
+                            icon: @image-url("icons/trash.svg");
+                            subtle: true;
+                            horizontal-padding: 9px;
+                            enabled: !root.is-busy && root.file-rows.length > 0;
+                            clicked => { root.request-clear(); }
+                        }
                     }
 
                     Rectangle { horizontal-stretch: 1; background: transparent; }
 
-                    DarkLineEdit {
-                        width: 118px;
-                        has-leading-icon: true;
-                        leading-icon: @image-url("icons/filter.svg");
-                        text <=> root.extensions-filter;
-                        placeholder-text: "篩選副檔名";
-                        enabled: !root.is-busy;
-                        edited => { root.scan-options-changed(); }
+                    VerticalLayout {
+                        horizontal-stretch: 0;
+                        alignment: center;
+                        DarkLineEdit {
+                            width: 122px;
+                            has-leading-icon: true;
+                            leading-icon: @image-url("icons/filter.svg");
+                            text <=> root.extensions-filter;
+                            placeholder-text: "篩選副檔名";
+                            enabled: !root.is-busy;
+                            edited => { root.scan-options-changed(); }
+                        }
                     }
 
                     VerticalLayout {
+                        horizontal-stretch: 0;
                         alignment: center;
+                        padding-left: 4px;
                         DarkCheckBox {
                             text: "遞迴";
                             checked <=> root.recursive-scan;
@@ -399,14 +424,23 @@ export component RenamerWindow inherits Window {
                     }
 
                     VerticalLayout {
+                        horizontal-stretch: 0;
                         alignment: center;
+                        padding-left: 4px;
                         Rectangle {
-                            height: 26px;
+                            height: 24px;
                             width: badge-lbl.preferred-width + 18px;
-                            border-radius: 999px;
+                            border-radius: Theme.radius;
                             background: root.file-rows.length > 0 ? Theme.accent-soft : Theme.bg-alt;
                             border-width: 1px;
                             border-color: root.file-rows.length > 0 ? Theme.accent-border : Theme.border;
+                            Rectangle {
+                                x: 0px;
+                                y: 0px;
+                                width: 2px;
+                                height: parent.height;
+                                background: root.file-rows.length > 0 ? Theme.accent : transparent;
+                            }
                             badge-lbl := Text {
                                 text: root.count-badge-text;
                                 color: root.file-rows.length > 0 ? #93C5FD : Theme.text-secondary;
@@ -418,156 +452,177 @@ export component RenamerWindow inherits Window {
                         }
                     }
                 }
+            }
+            Rectangle { height: 1px; vertical-stretch: 0; background: Theme.border; }
 
-                // ── File List & Live Preview Card ───────────────────
-                Rectangle {
-                    vertical-stretch: 1;
-                    background: Theme.bg-card;
-                    border-width: 1px;
-                    border-color: root.external-drag-hover ? Theme.accent : Theme.border;
-                    border-radius: 10px;
-                    clip: true;
+            // ── File List & Live Preview Workspace (Edge-to-Edge) ───
+            Rectangle {
+                vertical-stretch: 1;
+                background: Theme.bg-deep;
+                border-width: root.external-drag-hover ? 1px : 0px;
+                border-color: Theme.accent;
+                border-radius: Theme.radius;
+                clip: true;
 
-                    VerticalLayout {
-                        spacing: 0px;
+                VerticalLayout {
+                    spacing: 0px;
 
-                        // List Column Header
-                        Rectangle {
-                            height: 34px;
-                            vertical-stretch: 0;
-                            background: Theme.bg-alt;
+                    // List Column Header (pixel-aligned 50/50 with FileListRow columns)
+                    Rectangle {
+                        height: 30px;
+                        vertical-stretch: 0;
+                        background: Theme.bg-alt;
 
-                            HorizontalLayout {
-                                padding-left: 66px;
-                                padding-right: 18px;
-                                spacing: 8px;
+                        HorizontalLayout {
+                            padding-left: 64px;
+                            padding-right: 14px;
+                            spacing: 8px;
 
-                                Text {
-                                    horizontal-stretch: 1;
-                                    text: "原始檔案名稱與路徑";
-                                    color: Theme.text-secondary;
-                                    font-size: 12px;
-                                    font-weight: 600;
-                                    vertical-alignment: center;
+                            Text {
+                                min-width: 0px;
+                                preferred-width: 0px;
+                                horizontal-stretch: 1;
+                                text: "原始檔案名稱與路徑";
+                                color: Theme.text-secondary;
+                                font-size: 11px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            VerticalLayout {
+                                width: 20px;
+                                horizontal-stretch: 0;
+                                alignment: center;
+                                Image {
+                                    source: @image-url("icons/arrow-right.svg");
+                                    width: 12px;
+                                    height: 12px;
+                                    colorize: Theme.text-dim;
                                 }
-                                VerticalLayout {
-                                    width: 14px;
-                                    alignment: center;
-                                    Image {
-                                        source: @image-url("icons/arrow-right.svg");
-                                        width: 13px;
-                                        height: 13px;
-                                        colorize: Theme.text-dim;
-                                    }
+                            }
+                            Text {
+                                min-width: 0px;
+                                preferred-width: 0px;
+                                horizontal-stretch: 1;
+                                text: "重新命名即時預覽";
+                                color: Theme.text-secondary;
+                                font-size: 11px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            Text {
+                                horizontal-stretch: 0;
+                                width: 118px;
+                                text: "狀態與順序";
+                                color: Theme.text-dim;
+                                font-size: 11px;
+                                font-weight: 600;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    Rectangle { height: 1px; vertical-stretch: 0; background: Theme.border; }
+
+                    // List Body + Empty Drop Zone + External Drag Overlay
+                    list-focus := FocusScope {
+                        vertical-stretch: 1;
+
+                        KeyBinding {
+                            keys: @keys(Control + A);
+                            activated => {
+                                if (!root.is-busy && !root.any-modal-open()) {
+                                    root.select-all();
                                 }
-                                Text {
-                                    horizontal-stretch: 1;
-                                    text: "重新命名即時預覽";
-                                    color: Theme.text-secondary;
-                                    font-size: 12px;
-                                    font-weight: 600;
-                                    vertical-alignment: center;
+                            }
+                        }
+                        KeyBinding {
+                            keys: @keys(Delete);
+                            activated => {
+                                if (!root.is-busy && root.has-selection && !root.any-modal-open()) {
+                                    root.remove-selected();
                                 }
-                                Text {
-                                    horizontal-stretch: 0;
-                                    min-width: 68px;
-                                    text: "狀態與順序";
-                                    color: Theme.text-dim;
-                                    font-size: 11px;
-                                    font-weight: 600;
-                                    horizontal-alignment: right;
-                                    vertical-alignment: center;
+                            }
+                        }
+                        KeyBinding {
+                            keys: @keys(Backspace);
+                            activated => {
+                                if (!root.is-busy && root.has-selection && !root.any-modal-open()) {
+                                    root.remove-selected();
+                                }
+                            }
+                        }
+                        KeyBinding {
+                            keys: @keys(Alt + UpArrow);
+                            activated => {
+                                if (!root.is-busy && root.has-selection && !root.any-modal-open()) {
+                                    root.move-selected-up();
+                                }
+                            }
+                        }
+                        KeyBinding {
+                            keys: @keys(Alt + DownArrow);
+                            activated => {
+                                if (!root.is-busy && root.has-selection && !root.any-modal-open()) {
+                                    root.move-selected-down();
                                 }
                             }
                         }
 
-                        Rectangle { height: 1px; vertical-stretch: 0; background: Theme.border; }
+                        Rectangle {
+                            width: 100%;
+                            height: 100%;
+                            background: transparent;
 
-                        // List Body + Empty Hint + External Drop Overlay
-                        list-focus := FocusScope {
-                            vertical-stretch: 1;
+                            // Empty Architectural Drop Zone
+                            if root.file-rows.length == 0 : Rectangle {
+                                width: Math.min(parent.width - 64px, 460px);
+                                height: Math.min(parent.height - 48px, 196px);
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: Theme.radius;
+                                background: Theme.bg-card;
+                                border-width: 1px;
+                                border-color: Theme.border;
 
-                            KeyBinding {
-                                keys: @keys(Control + A);
-                                activated => {
-                                    if (!root.is-busy && !root.any-modal-open()) {
-                                        root.select-all();
-                                    }
+                                // Top 2px architectural accent bar
+                                Rectangle {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: parent.width;
+                                    height: 2px;
+                                    background: Theme.accent;
                                 }
-                            }
-                            KeyBinding {
-                                keys: @keys(Delete);
-                                activated => {
-                                    if (!root.is-busy && root.has-selection && !root.any-modal-open()) {
-                                        root.remove-selected();
-                                    }
-                                }
-                            }
-                            KeyBinding {
-                                keys: @keys(Backspace);
-                                activated => {
-                                    if (!root.is-busy && root.has-selection && !root.any-modal-open()) {
-                                        root.remove-selected();
-                                    }
-                                }
-                            }
-                            KeyBinding {
-                                keys: @keys(Alt + UpArrow);
-                                activated => {
-                                    if (!root.is-busy && root.has-selection && !root.any-modal-open()) {
-                                        root.move-selected-up();
-                                    }
-                                }
-                            }
-                            KeyBinding {
-                                keys: @keys(Alt + DownArrow);
-                                activated => {
-                                    if (!root.is-busy && root.has-selection && !root.any-modal-open()) {
-                                        root.move-selected-down();
-                                    }
-                                }
-                            }
 
-                            Rectangle {
-                                width: 100%;
-                                height: 100%;
-                                background: transparent;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 12px;
+                                    padding: 20px;
 
-                                // Empty Drop Zone
-                                if root.file-rows.length == 0 : Rectangle {
-                                    width: Math.min(parent.width - 48px, 460px);
-                                    height: Math.min(parent.height - 40px, 190px);
-                                    x: (parent.width - self.width) / 2;
-                                    y: (parent.height - self.height) / 2;
-                                    border-radius: 12px;
-                                    background: Theme.bg-input;
-                                    border-width: 1px;
-                                    border-color: Theme.border;
-
-                                    VerticalLayout {
+                                    HorizontalLayout {
                                         alignment: center;
-                                        spacing: 10px;
-                                        padding: 18px;
-
-                                        HorizontalLayout {
-                                            alignment: center;
-                                            Rectangle {
-                                                width: 48px;
-                                                height: 48px;
-                                                border-radius: 24px;
-                                                background: Theme.accent-soft;
-                                                border-width: 1px;
-                                                border-color: Theme.accent-border;
-                                                Image {
-                                                    source: @image-url("icons/upload.svg");
-                                                    width: 22px;
-                                                    height: 22px;
-                                                    x: (parent.width - self.width) / 2;
-                                                    y: (parent.height - self.height) / 2;
-                                                    colorize: Theme.accent-hover;
-                                                }
+                                        Rectangle {
+                                            width: 40px;
+                                            height: 40px;
+                                            border-radius: Theme.radius;
+                                            background: Theme.bg-alt;
+                                            border-width: 1px;
+                                            border-color: Theme.border-hover;
+                                            Image {
+                                                source: @image-url("icons/upload.svg");
+                                                width: 18px;
+                                                height: 18px;
+                                                x: (parent.width - self.width) / 2;
+                                                y: (parent.height - self.height) / 2;
+                                                colorize: Theme.accent-hover;
                                             }
                                         }
+                                    }
+
+                                    VerticalLayout {
+                                        spacing: 4px;
                                         Text {
                                             text: "將檔案或資料夾拖曳至此處";
                                             color: Theme.text-primary;
@@ -576,425 +631,499 @@ export component RenamerWindow inherits Window {
                                             horizontal-alignment: center;
                                         }
                                         Text {
-                                            text: "或點擊上方「加入檔案」／「加入資料夾」開始批次整理";
+                                            text: "或使用上方「加入檔案」／「加入資料夾」匯入清單";
                                             color: Theme.text-secondary;
                                             font-size: 12px;
                                             horizontal-alignment: center;
                                         }
                                     }
-                                }
 
-                                // Populated List
-                                if root.file-rows.length > 0 : Rectangle {
-                                    width: 100%;
-                                    height: 100%;
                                     HorizontalLayout {
-                                        padding: 6px;
-                                        ListView {
-                                            width: 100%;
-                                            height: 100%;
-
-                                            for item[idx] in root.file-rows : FileListRow {
-                                                row-index: idx;
-                                                total-count: root.file-rows.length;
-                                                entry: item;
-                                                controls-enabled: !root.is-busy;
-
-                                                row-clicked(ctrl, shift) => {
-                                                    list-focus.focus();
-                                                    root.row-clicked(idx, ctrl, shift);
-                                                }
-                                                toggle-enabled => {
-                                                    list-focus.focus();
-                                                    root.row-toggle-enabled(item.id);
-                                                }
-                                                move-up => { root.row-move-up(idx); }
-                                                move-down => { root.row-move-down(idx); }
-                                                reorder-drop(from_i, to_i) => { root.row-reorder-drop(from_i, to_i); }
-                                                toggle-apply-prefix => { root.row-toggle-apply-prefix(item.id); }
-                                                toggle-apply-strip => { root.row-toggle-apply-strip(item.id); }
-                                                toggle-apply-numbering => { root.row-toggle-apply-numbering(item.id); }
-                                                edit-custom-name => {
-                                                    root.custom-name-item-id = item.id;
-                                                    root.custom-name-orig = item.orig-name;
-                                                    root.custom-name-draft = item.new-name;
-                                                    root.custom-name-modal-open = true;
-                                                }
-                                                clear-custom-name => { root.row-custom-name-cleared(item.id); }
-                                                remove-selected => { root.remove-selected(); }
+                                        alignment: center;
+                                        Rectangle {
+                                            height: 24px;
+                                            width: hint-lbl.preferred-width + 20px;
+                                            border-radius: Theme.radius;
+                                            background: Theme.bg-deep;
+                                            border-width: 1px;
+                                            border-color: Theme.border-subtle;
+                                            hint-lbl := Text {
+                                                text: "Ctrl+A 全選  ·  Alt+↑↓ 排序  ·  Ctrl+Z 復原  ·  右鍵自訂";
+                                                color: Theme.text-dim;
+                                                font-size: 11px;
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
                                             }
                                         }
                                     }
                                 }
+                            }
 
-                                if root.external-drag-hover : Rectangle {
-                                    width: 100%;
-                                    height: 100%;
-                                    background: #1D4ED838;
-                                    border-width: 2px;
-                                    border-color: Theme.accent-hover;
-                                    border-bottom-left-radius: 10px;
-                                    border-bottom-right-radius: 10px;
-                                    Text {
-                                        text: "放開滑鼠以加入檔案／資料夾";
-                                        color: #FFFFFF;
-                                        font-size: 16px;
-                                        font-weight: 600;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
+                            // Full-Bleed Populated List
+                            if root.file-rows.length > 0 : ListView {
+                                width: 100%;
+                                height: 100%;
+
+                                for item[idx] in root.file-rows : FileListRow {
+                                    row-index: idx;
+                                    total-count: root.file-rows.length;
+                                    entry: item;
+                                    controls-enabled: !root.is-busy;
+
+                                    row-clicked(ctrl, shift) => {
+                                        list-focus.focus();
+                                        root.row-clicked(idx, ctrl, shift);
                                     }
+                                    toggle-enabled => {
+                                        list-focus.focus();
+                                        root.row-toggle-enabled(item.id);
+                                    }
+                                    move-up => { root.row-move-up(idx); }
+                                    move-down => { root.row-move-down(idx); }
+                                    reorder-drop(from_i, to_i) => { root.row-reorder-drop(from_i, to_i); }
+                                    toggle-apply-prefix => { root.row-toggle-apply-prefix(item.id); }
+                                    toggle-apply-strip => { root.row-toggle-apply-strip(item.id); }
+                                    toggle-apply-numbering => { root.row-toggle-apply-numbering(item.id); }
+                                    edit-custom-name => {
+                                        root.custom-name-item-id = item.id;
+                                        root.custom-name-orig = item.orig-name;
+                                        root.custom-name-draft = item.new-name;
+                                        root.custom-name-modal-open = true;
+                                    }
+                                    clear-custom-name => { root.row-custom-name-cleared(item.id); }
+                                    remove-selected => { root.remove-selected(); }
+                                }
+                            }
+
+                            if root.external-drag-hover : Rectangle {
+                                width: 100%;
+                                height: 100%;
+                                background: #1D4ED834;
+                                border-width: 2px;
+                                border-color: Theme.accent-hover;
+                                border-radius: Theme.radius;
+                                Text {
+                                    text: "放開滑鼠以加入檔案／資料夾";
+                                    color: #FFFFFF;
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
                                 }
                             }
                         }
                     }
                 }
+            }
 
-                // ── Rule Error Banner ───────────────────────────────
-                if root.rule-error-text != "" : Rectangle {
-                    height: 30px;
-                    vertical-stretch: 0;
-                    background: Theme.danger-bg;
-                    border-radius: 7px;
-                    border-width: 1px;
-                    border-color: Theme.danger-border;
-                    HorizontalLayout {
-                        padding-left: 12px;
-                        padding-right: 12px;
-                        spacing: 6px;
-                        VerticalLayout {
-                            alignment: center;
-                            Image {
-                                source: @image-url("icons/alert.svg");
-                                width: 14px;
-                                height: 14px;
-                                colorize: Theme.danger;
-                            }
-                        }
-                        Text {
-                            horizontal-stretch: 1;
-                            text: root.rule-error-text;
-                            color: Theme.danger;
-                            font-size: 12px;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-                    }
+            // ── Rule Error Strip ────────────────────────────────────
+            if root.rule-error-text != "" : Rectangle {
+                height: 30px;
+                vertical-stretch: 0;
+                background: Theme.danger-bg;
+                border-radius: Theme.radius;
+
+                Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: 1px;
+                    background: Theme.danger-border;
+                }
+                Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: 3px;
+                    height: parent.height;
+                    background: Theme.danger;
                 }
 
-                // ── Rules Card (Classic Mode) ───────────────────────
-                if root.active-mode == 0 : Rectangle {
-                    vertical-stretch: 0;
-                    background: Theme.bg-card;
-                    border-width: 1px;
-                    border-color: Theme.border;
-                    border-radius: 10px;
-
-                    HorizontalLayout {
-                        padding: 14px;
-                        spacing: 16px;
-
-                        VerticalLayout {
-                            horizontal-stretch: 1;
-                            spacing: 10px;
-
-                            HorizontalLayout {
-                                spacing: 10px;
-                                Text { text: "刪除前綴字數"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
-                                DarkSpinBox {
-                                    width: 96px;
-                                    minimum: 0;
-                                    maximum: 999;
-                                    value <=> root.classic-strip;
-                                    enabled: !root.is-busy && !root.classic-strip-all;
-                                    edited => { root.rules-changed(); }
-                                }
-                                VerticalLayout {
-                                    alignment: center;
-                                    DarkCheckBox {
-                                        text: "全刪";
-                                        checked <=> root.classic-strip-all;
-                                        enabled: !root.is-busy;
-                                        toggled => { root.rules-changed(); }
-                                    }
-                                }
-                                Rectangle { width: 10px; background: transparent; }
-                                Text { text: "前置詞"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
-                                DarkLineEdit {
-                                    horizontal-stretch: 1;
-                                    text <=> root.classic-prefix;
-                                    placeholder-text: "可留空（保留前後空白）";
-                                    enabled: !root.is-busy;
-                                    edited => { root.rules-changed(); }
-                                }
-                            }
-
-                            HorizontalLayout {
-                                spacing: 10px;
-                                Text { text: "流水起始數字"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
-                                DarkSpinBox {
-                                    width: 108px;
-                                    minimum: 0;
-                                    maximum: 999999;
-                                    value <=> root.classic-start;
-                                    enabled: !root.is-busy;
-                                    edited => { root.rules-changed(); }
-                                }
-                                VerticalLayout {
-                                    alignment: center;
-                                    DarkCheckBox {
-                                        text: "自動補零";
-                                        checked <=> root.classic-auto-pad;
-                                        enabled: !root.is-busy;
-                                        toggled => { root.rules-changed(); }
-                                    }
-                                }
-                                Rectangle { horizontal-stretch: 1; background: transparent; }
-                            }
-                        }
-
-                        Rectangle { width: 1px; background: Theme.border; }
-
-                        VerticalLayout {
-                            alignment: center;
-                            ActionButton {
-                                text: "開始重新命名";
-                                has-icon: true;
-                                icon: @image-url("icons/play.svg");
-                                primary: true;
-                                btn-height: 40px;
-                                horizontal-padding: 20px;
-                                enabled: !root.is-busy && root.file-rows.length > 0;
-                                clicked => { root.start-rename-clicked(); }
-                            }
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 16px;
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("icons/alert.svg");
+                            width: 14px;
+                            height: 14px;
+                            colorize: Theme.danger;
                         }
                     }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.rule-error-text;
+                        color: Theme.danger;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
                 }
+            }
 
-                // ── Rules Card (Pipeline Mode) ──────────────────────
-                if root.active-mode == 1 : Rectangle {
-                    vertical-stretch: 0;
-                    background: Theme.bg-card;
-                    border-width: 1px;
-                    border-color: Theme.border;
-                    border-radius: 10px;
+            Rectangle { height: 1px; vertical-stretch: 0; background: Theme.border; }
+
+            // ── Bottom Rules Dock (Classic Mode) ────────────────────
+            if root.active-mode == 0 : Rectangle {
+                vertical-stretch: 0;
+                background: Theme.bg-card;
+
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    spacing: 16px;
 
                     VerticalLayout {
-                        padding: 14px;
-                        spacing: 9px;
+                        horizontal-stretch: 1;
+                        spacing: 8px;
 
-                        // Row 1: Strip + Case + Extension
                         HorizontalLayout {
                             spacing: 8px;
                             VerticalLayout {
                                 alignment: center;
-                                DarkCheckBox {
-                                    text: "修剪字數";
-                                    width: 90px;
-                                    checked <=> root.pipe-strip-enabled;
-                                    enabled: !root.is-busy;
-                                    toggled => { root.rules-changed(); }
-                                }
+                                Rectangle { width: 2px; height: 12px; background: Theme.accent; }
                             }
-                            Text { text: "前"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                            Text {
+                                text: "簡易命名規則";
+                                color: Theme.text-secondary;
+                                font-size: 11px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Text { width: 84px; text: "刪除前綴字數"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
                             DarkSpinBox {
-                                width: 86px;
+                                width: 96px;
                                 minimum: 0;
                                 maximum: 999;
-                                value <=> root.pipe-strip-prefix;
-                                enabled: !root.is-busy && root.pipe-strip-enabled && !root.pipe-strip-all;
-                                edited => { root.rules-changed(); }
-                            }
-                            Text { text: "後"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
-                            DarkSpinBox {
-                                width: 86px;
-                                minimum: 0;
-                                maximum: 999;
-                                value <=> root.pipe-strip-suffix;
-                                enabled: !root.is-busy && root.pipe-strip-enabled && !root.pipe-strip-all;
+                                value <=> root.classic-strip;
+                                enabled: !root.is-busy && !root.classic-strip-all;
                                 edited => { root.rules-changed(); }
                             }
                             VerticalLayout {
                                 alignment: center;
                                 DarkCheckBox {
-                                    text: "全刪原名";
-                                    checked <=> root.pipe-strip-all;
-                                    enabled: !root.is-busy && root.pipe-strip-enabled;
+                                    text: "全刪";
+                                    checked <=> root.classic-strip-all;
+                                    enabled: !root.is-busy;
                                     toggled => { root.rules-changed(); }
                                 }
                             }
-                            Rectangle { horizontal-stretch: 1; background: transparent; }
-                            Text { text: "大小寫"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
-                            DarkComboBox {
-                                width: 98px;
-                                model: ["保持", "全小寫", "全大寫", "字首大寫"];
-                                current-index <=> root.pipe-case-mode;
-                                enabled: !root.is-busy;
-                                selected => { root.rules-changed(); }
-                            }
-                            Text { text: "副檔名"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
-                            DarkComboBox {
-                                width: 84px;
-                                model: ["保持", "小寫", "大寫", "取代"];
-                                current-index <=> root.pipe-ext-mode;
-                                enabled: !root.is-busy;
-                                selected => { root.rules-changed(); }
-                            }
-                            if root.pipe-ext-mode == 3 : DarkLineEdit {
-                                width: 72px;
-                                text <=> root.pipe-ext-replace;
-                                placeholder-text: "png";
-                                show-clear: false;
+                            Rectangle { width: 8px; background: transparent; }
+                            Text { text: "前置詞"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
+                            DarkLineEdit {
+                                horizontal-stretch: 1;
+                                text <=> root.classic-prefix;
+                                placeholder-text: "可留空（保留前後空白）";
                                 enabled: !root.is-busy;
                                 edited => { root.rules-changed(); }
                             }
                         }
 
-                        // Row 2: Find & Replace
                         HorizontalLayout {
-                            spacing: 8px;
-                            VerticalLayout {
-                                alignment: center;
-                                DarkCheckBox {
-                                    text: "尋找取代";
-                                    width: 90px;
-                                    checked <=> root.pipe-find-enabled;
-                                    enabled: !root.is-busy;
-                                    toggled => { root.rules-changed(); }
-                                }
-                            }
-                            DarkLineEdit {
-                                horizontal-stretch: 1;
-                                text <=> root.pipe-find-text;
-                                placeholder-text: "搜尋文字或 Regex";
-                                enabled: !root.is-busy && root.pipe-find-enabled;
-                                edited => { root.rules-changed(); }
-                            }
-                            VerticalLayout {
-                                alignment: center;
-                                Image {
-                                    source: @image-url("icons/arrow-right.svg");
-                                    width: 14px;
-                                    height: 14px;
-                                    colorize: Theme.text-dim;
-                                }
-                            }
-                            DarkLineEdit {
-                                horizontal-stretch: 1;
-                                text <=> root.pipe-replace-text;
-                                placeholder-text: "取代為（支援 $1）";
-                                enabled: !root.is-busy && root.pipe-find-enabled;
-                                edited => { root.rules-changed(); }
-                            }
-                            VerticalLayout {
-                                alignment: center;
-                                DarkCheckBox {
-                                    text: "Regex";
-                                    checked <=> root.pipe-use-regex;
-                                    enabled: !root.is-busy && root.pipe-find-enabled;
-                                    toggled => { root.rules-changed(); }
-                                }
-                            }
-                            VerticalLayout {
-                                alignment: center;
-                                DarkCheckBox {
-                                    text: "區分大小寫";
-                                    checked <=> root.pipe-case-sensitive;
-                                    enabled: !root.is-busy && root.pipe-find-enabled;
-                                    toggled => { root.rules-changed(); }
-                                }
-                            }
-                        }
-
-                        // Row 3: Numbering
-                        HorizontalLayout {
-                            spacing: 8px;
-                            VerticalLayout {
-                                alignment: center;
-                                DarkCheckBox {
-                                    text: "流水編號";
-                                    width: 90px;
-                                    checked <=> root.pipe-num-enabled;
-                                    enabled: !root.is-busy;
-                                    toggled => { root.rules-changed(); }
-                                }
-                            }
-                            Text { text: "起始"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                            spacing: 10px;
+                            Text { width: 84px; text: "流水起始數字"; color: Theme.text-secondary; font-size: 13px; vertical-alignment: center; }
                             DarkSpinBox {
-                                width: 102px;
+                                width: 96px;
                                 minimum: 0;
                                 maximum: 999999;
-                                value <=> root.pipe-num-start;
-                                enabled: !root.is-busy && root.pipe-num-enabled;
-                                edited => { root.rules-changed(); }
-                            }
-                            Text { text: "步進"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
-                            DarkSpinBox {
-                                width: 88px;
-                                minimum: 1;
-                                maximum: 9999;
-                                value <=> root.pipe-num-step;
-                                enabled: !root.is-busy && root.pipe-num-enabled;
+                                value <=> root.classic-start;
+                                enabled: !root.is-busy;
                                 edited => { root.rules-changed(); }
                             }
                             VerticalLayout {
                                 alignment: center;
                                 DarkCheckBox {
                                     text: "自動補零";
-                                    checked <=> root.pipe-num-auto-pad;
-                                    enabled: !root.is-busy && root.pipe-num-enabled;
-                                    toggled => { root.rules-changed(); }
-                                }
-                            }
-                            VerticalLayout {
-                                alignment: center;
-                                DarkCheckBox {
-                                    text: "置於結尾";
-                                    checked <=> root.pipe-num-at-suffix;
-                                    enabled: !root.is-busy && root.pipe-num-enabled;
+                                    checked <=> root.classic-auto-pad;
+                                    enabled: !root.is-busy;
                                     toggled => { root.rules-changed(); }
                                 }
                             }
                             Rectangle { horizontal-stretch: 1; background: transparent; }
                         }
+                    }
 
-                        // Row 4: Affixes + Primary Action CTA
-                        HorizontalLayout {
-                            spacing: 8px;
-                            VerticalLayout {
-                                alignment: center;
-                                DarkCheckBox {
-                                    text: "前後綴詞";
-                                    width: 90px;
-                                    checked <=> root.pipe-affix-enabled;
-                                    enabled: !root.is-busy;
-                                    toggled => { root.rules-changed(); }
-                                }
+                    Rectangle { width: 1px; background: Theme.border; }
+
+                    VerticalLayout {
+                        alignment: center;
+                        ActionButton {
+                            text: "開始重新命名";
+                            has-icon: true;
+                            icon: @image-url("icons/play.svg");
+                            primary: true;
+                            btn-height: 38px;
+                            horizontal-padding: 20px;
+                            enabled: !root.is-busy && root.file-rows.length > 0;
+                            clicked => { root.start-rename-clicked(); }
+                        }
+                    }
+                }
+            }
+
+            // ── Bottom Rules Dock (Pipeline Mode) ───────────────────
+            if root.active-mode == 1 : Rectangle {
+                vertical-stretch: 0;
+                background: Theme.bg-card;
+
+                VerticalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    spacing: 8px;
+
+                    // Row 1: Strip + Case + Extension
+                    HorizontalLayout {
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 2px;
+                                height: 18px;
+                                background: root.pipe-strip-enabled ? Theme.accent : Theme.border;
                             }
-                            DarkLineEdit {
-                                horizontal-stretch: 1;
-                                text <=> root.pipe-prefix;
-                                placeholder-text: "前置詞（插入開頭）";
-                                enabled: !root.is-busy && root.pipe-affix-enabled;
-                                edited => { root.rules-changed(); }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            DarkCheckBox {
+                                text: "修剪字數";
+                                width: 88px;
+                                checked <=> root.pipe-strip-enabled;
+                                enabled: !root.is-busy;
+                                toggled => { root.rules-changed(); }
                             }
-                            DarkLineEdit {
-                                horizontal-stretch: 1;
-                                text <=> root.pipe-suffix;
-                                placeholder-text: "後綴詞（副檔名前）";
-                                enabled: !root.is-busy && root.pipe-affix-enabled;
-                                edited => { root.rules-changed(); }
+                        }
+                        Text { text: "前"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                        DarkSpinBox {
+                            width: 84px;
+                            minimum: 0;
+                            maximum: 999;
+                            value <=> root.pipe-strip-prefix;
+                            enabled: !root.is-busy && root.pipe-strip-enabled && !root.pipe-strip-all;
+                            edited => { root.rules-changed(); }
+                        }
+                        Text { text: "後"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                        DarkSpinBox {
+                            width: 84px;
+                            minimum: 0;
+                            maximum: 999;
+                            value <=> root.pipe-strip-suffix;
+                            enabled: !root.is-busy && root.pipe-strip-enabled && !root.pipe-strip-all;
+                            edited => { root.rules-changed(); }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            DarkCheckBox {
+                                text: "全刪原名";
+                                checked <=> root.pipe-strip-all;
+                                enabled: !root.is-busy && root.pipe-strip-enabled;
+                                toggled => { root.rules-changed(); }
                             }
-                            Rectangle { width: 8px; background: transparent; }
-                            ActionButton {
-                                text: "開始重新命名";
-                                has-icon: true;
-                                icon: @image-url("icons/play.svg");
-                                primary: true;
-                                btn-height: 34px;
-                                horizontal-padding: 18px;
-                                enabled: !root.is-busy && root.file-rows.length > 0;
-                                clicked => { root.start-rename-clicked(); }
+                        }
+                        Rectangle { horizontal-stretch: 1; background: transparent; }
+                        Text { text: "大小寫"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                        DarkComboBox {
+                            width: 98px;
+                            model: ["保持", "全小寫", "全大寫", "字首大寫"];
+                            current-index <=> root.pipe-case-mode;
+                            enabled: !root.is-busy;
+                            selected => { root.rules-changed(); }
+                        }
+                        Text { text: "副檔名"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                        DarkComboBox {
+                            width: 82px;
+                            model: ["保持", "小寫", "大寫", "取代"];
+                            current-index <=> root.pipe-ext-mode;
+                            enabled: !root.is-busy;
+                            selected => { root.rules-changed(); }
+                        }
+                        if root.pipe-ext-mode == 3 : DarkLineEdit {
+                            width: 72px;
+                            text <=> root.pipe-ext-replace;
+                            placeholder-text: "png";
+                            show-clear: false;
+                            enabled: !root.is-busy;
+                            edited => { root.rules-changed(); }
+                        }
+                    }
+
+                    // Row 2: Find & Replace
+                    HorizontalLayout {
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 2px;
+                                height: 18px;
+                                background: root.pipe-find-enabled ? Theme.accent : Theme.border;
                             }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            DarkCheckBox {
+                                text: "尋找取代";
+                                width: 88px;
+                                checked <=> root.pipe-find-enabled;
+                                enabled: !root.is-busy;
+                                toggled => { root.rules-changed(); }
+                            }
+                        }
+                        DarkLineEdit {
+                            horizontal-stretch: 1;
+                            text <=> root.pipe-find-text;
+                            placeholder-text: "搜尋文字或 Regex";
+                            enabled: !root.is-busy && root.pipe-find-enabled;
+                            edited => { root.rules-changed(); }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Image {
+                                source: @image-url("icons/arrow-right.svg");
+                                width: 14px;
+                                height: 14px;
+                                colorize: Theme.text-dim;
+                            }
+                        }
+                        DarkLineEdit {
+                            horizontal-stretch: 1;
+                            text <=> root.pipe-replace-text;
+                            placeholder-text: "取代為（支援 $1）";
+                            enabled: !root.is-busy && root.pipe-find-enabled;
+                            edited => { root.rules-changed(); }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            DarkCheckBox {
+                                text: "Regex";
+                                checked <=> root.pipe-use-regex;
+                                enabled: !root.is-busy && root.pipe-find-enabled;
+                                toggled => { root.rules-changed(); }
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            DarkCheckBox {
+                                text: "區分大小寫";
+                                checked <=> root.pipe-case-sensitive;
+                                enabled: !root.is-busy && root.pipe-find-enabled;
+                                toggled => { root.rules-changed(); }
+                            }
+                        }
+                    }
+
+                    // Row 3: Numbering
+                    HorizontalLayout {
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 2px;
+                                height: 18px;
+                                background: root.pipe-num-enabled ? Theme.accent : Theme.border;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            DarkCheckBox {
+                                text: "流水編號";
+                                width: 88px;
+                                checked <=> root.pipe-num-enabled;
+                                enabled: !root.is-busy;
+                                toggled => { root.rules-changed(); }
+                            }
+                        }
+                        Text { text: "起始"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                        DarkSpinBox {
+                            width: 96px;
+                            minimum: 0;
+                            maximum: 999999;
+                            value <=> root.pipe-num-start;
+                            enabled: !root.is-busy && root.pipe-num-enabled;
+                            edited => { root.rules-changed(); }
+                        }
+                        Text { text: "步進"; color: Theme.text-secondary; font-size: 12px; vertical-alignment: center; }
+                        DarkSpinBox {
+                            width: 84px;
+                            minimum: 1;
+                            maximum: 9999;
+                            value <=> root.pipe-num-step;
+                            enabled: !root.is-busy && root.pipe-num-enabled;
+                            edited => { root.rules-changed(); }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            DarkCheckBox {
+                                text: "自動補零";
+                                checked <=> root.pipe-num-auto-pad;
+                                enabled: !root.is-busy && root.pipe-num-enabled;
+                                toggled => { root.rules-changed(); }
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            DarkCheckBox {
+                                text: "置於結尾";
+                                checked <=> root.pipe-num-at-suffix;
+                                enabled: !root.is-busy && root.pipe-num-enabled;
+                                toggled => { root.rules-changed(); }
+                            }
+                        }
+                        Rectangle { horizontal-stretch: 1; background: transparent; }
+                    }
+
+                    // Row 4: Affixes + Primary Action CTA
+                    HorizontalLayout {
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 2px;
+                                height: 18px;
+                                background: root.pipe-affix-enabled ? Theme.accent : Theme.border;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            DarkCheckBox {
+                                text: "前後綴詞";
+                                width: 88px;
+                                checked <=> root.pipe-affix-enabled;
+                                enabled: !root.is-busy;
+                                toggled => { root.rules-changed(); }
+                            }
+                        }
+                        DarkLineEdit {
+                            horizontal-stretch: 1;
+                            text <=> root.pipe-prefix;
+                            placeholder-text: "前置詞（插入開頭）";
+                            enabled: !root.is-busy && root.pipe-affix-enabled;
+                            edited => { root.rules-changed(); }
+                        }
+                        DarkLineEdit {
+                            horizontal-stretch: 1;
+                            text <=> root.pipe-suffix;
+                            placeholder-text: "後綴詞（副檔名前）";
+                            enabled: !root.is-busy && root.pipe-affix-enabled;
+                            edited => { root.rules-changed(); }
+                        }
+                        Rectangle { width: 6px; background: transparent; }
+                        ActionButton {
+                            text: "開始重新命名";
+                            has-icon: true;
+                            icon: @image-url("icons/play.svg");
+                            primary: true;
+                            btn-height: 30px;
+                            horizontal-padding: 18px;
+                            enabled: !root.is-busy && root.file-rows.length > 0;
+                            clicked => { root.start-rename-clicked(); }
                         }
                     }
                 }
@@ -1005,16 +1134,23 @@ export component RenamerWindow inherits Window {
                 height: 28px;
                 vertical-stretch: 0;
                 background: Theme.bg-deep;
+                Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: 1px;
+                    background: Theme.border;
+                }
                 HorizontalLayout {
-                    padding-left: 20px;
-                    padding-right: 20px;
+                    padding-left: 16px;
+                    padding-right: 16px;
                     spacing: 10px;
 
                     Rectangle {
                         horizontal-stretch: 1;
                         y: (parent.height - self.height) / 2;
-                        height: 18px;
-                        border-radius: 999px;
+                        height: 16px;
+                        border-radius: Theme.radius;
                         border-width: 1px;
                         border-color: Theme.border;
                         background: Theme.bg-card;
@@ -1027,26 +1163,29 @@ export component RenamerWindow inherits Window {
                             width: root.is-scanning
                                 ? (parent.width - 2px) * 0.35
                                 : Math.max(0px, (parent.width - 2px) * Math.clamp(root.progress-value, 0.0, 1.0));
-                            border-radius: 999px;
+                            border-radius: Theme.radius;
                             background: Theme.accent;
                         }
 
                         Text {
                             text: root.progress-text;
                             color: #FFFFFF;
-                            font-size: 11px;
+                            font-size: 10px;
                             font-weight: 600;
                             horizontal-alignment: center;
                             vertical-alignment: center;
                         }
                     }
 
-                    ActionButton {
-                        text: "中止";
-                        danger: true;
-                        btn-height: 22px;
-                        horizontal-padding: 10px;
-                        clicked => { root.cancel-active-task(); }
+                    VerticalLayout {
+                        alignment: center;
+                        ActionButton {
+                            text: "中止";
+                            danger: true;
+                            btn-height: 20px;
+                            horizontal-padding: 10px;
+                            clicked => { root.cancel-active-task(); }
+                        }
                     }
                 }
             }
@@ -1054,20 +1193,20 @@ export component RenamerWindow inherits Window {
             // ── Status Bar ──────────────────────────────────────────
             Rectangle { height: 1px; vertical-stretch: 0; background: Theme.border; }
             Rectangle {
-                height: 32px;
+                height: 28px;
                 vertical-stretch: 0;
-                background: Theme.bg-card;
+                background: #0E1118;
                 HorizontalLayout {
-                    padding-left: 20px;
-                    padding-right: 20px;
+                    padding-left: 16px;
+                    padding-right: 16px;
                     spacing: 8px;
 
                     VerticalLayout {
                         alignment: center;
                         Rectangle {
-                            width: 7px;
-                            height: 7px;
-                            border-radius: 4px;
+                            width: 6px;
+                            height: 6px;
+                            border-radius: Theme.radius;
                             background: root.rule-error-text != ""
                                 ? Theme.danger
                                 : (root.file-rows.length > 0 ? Theme.mint : Theme.text-dim);
@@ -1078,9 +1217,16 @@ export component RenamerWindow inherits Window {
                         horizontal-stretch: 1;
                         text: root.status-text;
                         color: Theme.text-secondary;
-                        font-size: 12px;
+                        font-size: 11px;
                         vertical-alignment: center;
                         overflow: elide;
+                    }
+
+                    Text {
+                        text: "右鍵列可單獨覆寫 · 覆蓋先移至回收桶";
+                        color: Theme.text-dim;
+                        font-size: 11px;
+                        vertical-alignment: center;
                     }
                 }
             }
@@ -1097,19 +1243,30 @@ export component RenamerWindow inherits Window {
         }
         Rectangle {
             x: sort-btn.absolute-position.x;
-            y: sort-btn.absolute-position.y + sort-btn.height + 6px;
+            y: sort-btn.absolute-position.y + sort-btn.height + 4px;
             width: 224px;
             height: 312px;
             background: Theme.bg-alt;
             border-width: 1px;
             border-color: Theme.border-hover;
-            border-radius: 8px;
-            drop-shadow-color: #000000A0;
+            border-radius: Theme.radius;
+            drop-shadow-color: #000000B0;
             drop-shadow-offset-y: 8px;
             drop-shadow-blur: 20px;
 
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: 2px;
+                background: Theme.accent;
+            }
+
             VerticalLayout {
-                padding: 5px;
+                padding-top: 6px;
+                padding-bottom: 4px;
+                padding-left: 4px;
+                padding-right: 4px;
                 spacing: 2px;
 
                 for opt in [
@@ -1125,7 +1282,7 @@ export component RenamerWindow inherits Window {
                     { label: "完整路徑倒序", key: "path_desc", kind: 4 },
                 ] : Rectangle {
                     height: 28px;
-                    border-radius: 5px;
+                    border-radius: Theme.radius;
                     background: item-ta.has-hover ? Theme.bg-hover : transparent;
                     HorizontalLayout {
                         padding-left: 10px;
