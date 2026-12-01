@@ -6,10 +6,9 @@ on:
       - 'v*'
 
 jobs:
-  release:
+  build-windows:
+    name: Build Windows (x86_64)
     runs-on: windows-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -31,10 +30,117 @@ jobs:
           $size = (Get-Item "target/release/Renamer.exe").Length / 1MB
           Write-Host ("Built Renamer.exe: {0:N2} MB" -f $size)
 
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: target/release/Renamer.exe
+          if-no-files-found: error
+
+  build-debian:
+    name: Build Debian .deb & Portable Linux (glibc 2.36)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Derive Release Version
+        id: meta
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build in Debian Bookworm Container
+        run: |
+          mkdir -p dist-debian
+          docker run --rm \
+            -e "REL_VERSION=${{ steps.meta.outputs.version }}" \
+            -v "${{ github.workspace }}:/work" \
+            -w /work \
+            debian:bookworm \
+            bash -euo pipefail -c '
+              apt-get update
+              apt-get install -y --no-install-recommends curl ca-certificates build-essential pkg-config libfontconfig1-dev dpkg-dev
+              curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+              export PATH="/root/.cargo/bin:$PATH"
+              cargo test --workspace --locked
+              cargo build --release --locked --bin Renamer
+              bash packaging/linux/package-deb.sh target/release/Renamer "$REL_VERSION" dist-debian
+              bash packaging/linux/package-portable.sh target/release/Renamer dist-debian
+              chmod -R a+rX dist-debian
+              ls -lh dist-debian
+            '
+
+      - name: Upload Debian & Portable Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-portable-release
+          path: dist-debian/*
+          if-no-files-found: error
+
+  build-arch:
+    name: Build Arch Linux Package (.pkg.tar.zst)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Derive Release Version
+        id: meta
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build in Arch Linux Container
+        run: |
+          mkdir -p dist-arch
+          git archive --format=tar.gz --prefix="Renamer-${{ steps.meta.outputs.version }}/" -o "/tmp/renamer-${{ steps.meta.outputs.version }}.tar.gz" HEAD
+          docker run --rm \
+            -e "REL_VERSION=${{ steps.meta.outputs.version }}" \
+            -v "${{ github.workspace }}:/work" \
+            -v "/tmp/renamer-${{ steps.meta.outputs.version }}.tar.gz:/src.tar.gz:ro" \
+            -w /work \
+            archlinux:latest \
+            bash -euo pipefail -c '
+              if grep -q DisableSandbox /etc/pacman.conf; then sed -i "s/^#*DisableSandbox.*/DisableSandbox/" /etc/pacman.conf; fi
+              pacman -Syu --noconfirm --needed base-devel rust fontconfig pkgconf
+              useradd -m builder
+              mkdir -p /home/builder/pkg
+              cp /work/packaging/arch/PKGBUILD /home/builder/pkg/PKGBUILD
+              cp /src.tar.gz "/home/builder/pkg/renamer-${REL_VERSION}.tar.gz"
+              sed -i "s/^pkgver=.*/pkgver=${REL_VERSION}/" /home/builder/pkg/PKGBUILD
+              chown -R builder:builder /home/builder/pkg
+              su - builder -c "cd /home/builder/pkg && makepkg -fc --noconfirm --skipchecksums"
+              cp /home/builder/pkg/*.pkg.tar.zst /work/dist-arch/
+              chmod -R a+rX /work/dist-arch
+              ls -lh /work/dist-arch
+            '
+
+      - name: Upload Arch Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-release
+          path: dist-arch/*.pkg.tar.zst
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-debian, build-arch]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download All Built Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify Release Assets
+        run: ls -lh release-assets
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: target/release/Renamer.exe
+          files: release-assets/*
           name: Renamer ${{ github.ref_name }}
           draft: false
           prerelease: false

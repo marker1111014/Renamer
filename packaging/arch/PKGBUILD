@@ -1,0 +1,40 @@
+# Maintainer: marker1111014
+pkgname=renamer
+pkgver=2.1.0
+pkgrel=1
+pkgdesc="Fast, modern batch file renamer built with Rust and Slint"
+arch=('x86_64')
+url="https://github.com/marker1111014/Renamer"
+license=('MIT')
+depends=('fontconfig' 'freetype2' 'noto-fonts-cjk')
+optdepends=('xdg-desktop-portal: native file and folder chooser dialogs')
+makedepends=('rust' 'cargo' 'pkgconf')
+options=('!debug' '!lto')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/marker1111014/Renamer/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "$srcdir/Renamer-$pkgver"
+    cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
+}
+
+build() {
+    cd "$srcdir/Renamer-$pkgver"
+    export CARGO_TARGET_DIR=target
+    cargo build --frozen --release --bin Renamer
+}
+
+check() {
+    cd "$srcdir/Renamer-$pkgver"
+    export CARGO_TARGET_DIR=target
+    cargo test --frozen --workspace
+}
+
+package() {
+    cd "$srcdir/Renamer-$pkgver"
+    install -Dm755 "target/release/Renamer" "$pkgdir/usr/bin/renamer"
+    ln -s renamer "$pkgdir/usr/bin/Renamer"
+    install -Dm644 "packaging/linux/renamer.desktop" "$pkgdir/usr/share/applications/renamer.desktop"
+    install -Dm644 "crates/renamer-gui/ui/icons/app-logo.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/renamer.svg"
+    install -Dm644 "README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
+}
